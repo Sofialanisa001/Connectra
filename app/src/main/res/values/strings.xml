@@ -1,3 +1,50 @@
 <resources>
+    <!--  LOGIN  -->
     <string name="app_name">Connectra</string>
+    <string name="bienvenido">¡Bienvenido!</string>
+    <string name="start_now_label">Comienza Ahora.</string>
+    <string name="email_label">Correo Electrónico:</string>
+    <string name="password_label">Contraseña:</string>
+    <string name="no_account_label">¿No tienes cuenta?</string>
+    <string name="register_label">" Regístrate"</string>
+    <string name="login_button">Iniciar Sesión</string>
+    <string name="logo_description">Logo de Connectra</string>
+
+
+    <!-- HINTS -->
+    <string name="hint_email">Ingresa tu email...</string>
+    <string name="hint_password">Ingresa tu contraseña...</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+
+    <!-- MENSAJES DE ERROR -->
+
+
+    <!-- REGISTER -->
+    <string name="register_button">Registrarse</string>
+    <string name="start_now_label_register">¡Comienza Ahora!</string>
+    <string name="join_community">Únete a la comunidad</string>
+    <string name="user_image_description">Imagen del usuario</string>
+    <string name="upload_photo">Cargar Foto</string>
+    <string name="confirm_password">Confirmar Contraseña:</string>
+    <string name="confirm_password_hint">Confirma tu contraseña</string>
+    <string name="first_name">Nombre(s):</string>
+    <string name="first_name_hint">Esribe tu nombre</string>
+    <string name="last_name_parent">Apellido Paterno:</string>
+    <string name="last_name_parent_hint">Escribe tu apellido paterno</string>
+    <string name="last_name_mother">Apellido Materno:</string>
+    <string name="last_name_mother_hint">Escribe tu apellido materno</string>
+    <string name="alias">Alias:</string>
+    <string name="alias_hint">Elige un alias</string>
+    <string name="phone_number">Teléfono (Opcional):</string>
+    <string name="phone_number_hint">+81 1256 1234</string>
+    <string name="address">Dirección (Opcional):</string>
+    <string name="address_hint">Ej. Monterrey, México</string>
+    <string name="register">Registrarse</string>
+    <string name="alredy_registered">"¿Ya tienes una cuenta? "</string>
+    <string name="login_label">Inicia Sesión</string>
+
+    <string name="search_icon_description">Buscar publicacion...</string>
+
+
 </resources>

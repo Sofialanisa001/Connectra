@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <dimen name="keyboard_extra_space">250dp</dimen>
+    <dimen name="action_button_padding">16dp</dimen>
+
+</resources>
