@@ -29,7 +29,7 @@
     <string name="confirm_password">Confirmar Contraseña:</string>
     <string name="confirm_password_hint">Confirma tu contraseña</string>
     <string name="first_name">Nombre(s):</string>
-    <string name="first_name_hint">Esribe tu nombre</string>
+    <string name="first_name_hint">Escribe tu nombre</string>
     <string name="last_name_parent">Apellido Paterno:</string>
     <string name="last_name_parent_hint">Escribe tu apellido paterno</string>
     <string name="last_name_mother">Apellido Materno:</string>
