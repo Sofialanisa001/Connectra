@@ -44,7 +44,9 @@
     <string name="alredy_registered">"¿Ya tienes una cuenta? "</string>
     <string name="login_label">Inicia Sesión</string>
 
-    <string name="search_icon_description">Buscar publicacion...</string>
+    <!-- FEED -->
+    <string name="search_icon_description">Buscar publicación...</string>
 
-
+    <!-- DETALLE POST -->
+    <string name="description_post">En mi visita pude ver a muchos animales, pero esta mariposa me llamo mucho la atención por la forma en que se parece a un búho</string>
 </resources>

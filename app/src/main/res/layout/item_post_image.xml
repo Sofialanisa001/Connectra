@@ -39,7 +39,7 @@
                 android:layout_height="wrap_content"
                 android:text="Sofiaaa001"
                 android:textSize="20sp"
-                android:textColor="#111827"
+                android:textColor="@color/text"
                 android:textStyle="bold"
                 android:layout_marginEnd="8dp" />
 
@@ -55,18 +55,18 @@
                 android:layout_height="wrap_content"
                 android:text="09/19/25"
                 android:textSize="14sp"
-                android:textColor="#6B7280" />
+                android:textColor="@color/gray" />
 
         </LinearLayout>
 
-        <!-- Descripción -->
+        <!-- Titulo -->
         <TextView
-            android:id="@+id/Descripcion"
+            android:id="@+id/Titulo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Figma la mejor herramienta para hacer un prototipo"
             android:textSize="16sp"
-            android:textColor="#111827"
+            android:textColor="@color/text"
             android:textStyle="bold"
             android:layout_marginBottom="12dp" />
 
@@ -113,7 +113,7 @@
                     android:text="12"
                     android:layout_marginStart="4dp"
                     android:textSize="18sp"
-                    android:textColor="#9CA3AF" />
+                    android:textColor="@color/gray" />
             </LinearLayout>
 
             <!-- Dislike -->
@@ -140,7 +140,7 @@
                     android:text="1"
                     android:textSize="18sp"
                     android:layout_marginStart="4dp"
-                    android:textColor="#9CA3AF" />
+                    android:textColor="@color/gray" />
             </LinearLayout>
 
             <!-- Comentario -->
@@ -166,7 +166,7 @@
                     android:text="3"
                     android:textSize="18sp"
                     android:layout_marginStart="4dp"
-                    android:textColor="#9CA3AF" />
+                    android:textColor="@color/gray" />
             </LinearLayout>
 
         </LinearLayout>

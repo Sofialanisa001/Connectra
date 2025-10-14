@@ -22,7 +22,7 @@ class PostAdapter(private val posts: List<Post>) : RecyclerView.Adapter<PostAdap
         holder.binding.FotoUsuario.setImageResource(post.imagenPerfil)
         holder.binding.Usuario.text = post.usuario
         holder.binding.Fecha.text = post.fecha
-        holder.binding.Descripcion.text = post.descripcion
+        holder.binding.Titulo.text = post.titulo
 
         // Imagen del post
         if (post.imagenPost != 0) {

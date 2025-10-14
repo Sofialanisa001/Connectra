@@ -5,33 +5,52 @@
     android:id="@+id/nav_main"
     app:startDestination="@id/feedFragment">
 
+    <!-- Fragmento principal: fragment_feed -->
     <fragment
         android:id="@+id/feedFragment"
         android:name="com.example.connectra.ui.view.FeedFragment"
         android:label="fragment_feed"
-        tools:layout="@layout/fragment_feed" >
+        tools:layout="@layout/fragment_feed">
+
+        <!-- Navega a fragment_create_post -->
         <action
             android:id="@+id/action_feedFragment_to_createPostFragment"
             app:destination="@id/createPostFragment" />
+
+        <!-- Navega a fragment_account -->
         <action
             android:id="@+id/action_feedFragment_to_accountFragment"
             app:destination="@id/accountFragment" />
-    </fragment>
-    <fragment
-        android:id="@+id/accountFragment" android:name="com.example.connectra.ui.view.AccountFragment"
-        android:label="fragment_account"
-        tools:layout="@layout/fragment_account" >
+
+        <!-- Navega a fragment_busqueda -->
         <action
-            android:id="@+id/action_accountFragment_to_feedFragment"
-            app:destination="@id/feedFragment" />
-        <action
-            android:id="@+id/action_accountFragment_to_createPostFragment"
-            app:destination="@id/createPostFragment" />
+            android:id="@+id/action_feedFragment_to_busquedaFragment"
+            app:destination="@id/busquedaFragment">
+            <!-- Argumento que pasará el texto de búsqueda -->
+            <argument
+                android:name="query"
+                app:argType="string" />
+        </action>
     </fragment>
+
+    <!-- fragment_busqueda -->
     <fragment
-        android:id="@+id/createPostFragment" android:name="com.example.connectra.ui.view.CreatePostFragment"
+        android:id="@+id/busquedaFragment"
+        android:name="com.example.connectra.ui.view.BusquedaFragment"
+        android:label="fragment_busqueda"
+        tools:layout="@layout/fragment_busqueda">
+        <!-- Recibe un argumento de tipo string -->
+        <argument
+            android:name="query"
+            app:argType="string" />
+    </fragment>
+
+    <!-- fragment_create_post -->
+    <fragment
+        android:id="@+id/createPostFragment"
+        android:name="com.example.connectra.ui.view.CreatePostFragment"
         android:label="fragment_create_post"
-        tools:layout="@layout/fragment_create_post" >
+        tools:layout="@layout/fragment_create_post">
         <action
             android:id="@+id/action_createPostFragment_to_feedFragment"
             app:destination="@id/feedFragment" />
@@ -39,4 +58,19 @@
             android:id="@+id/action_createPostFragment_to_accountFragment"
             app:destination="@id/accountFragment" />
     </fragment>
+
+    <!-- fragment_account -->
+    <fragment
+        android:id="@+id/accountFragment"
+        android:name="com.example.connectra.ui.view.AccountFragment"
+        android:label="fragment_account"
+        tools:layout="@layout/fragment_account">
+        <action
+            android:id="@+id/action_accountFragment_to_feedFragment"
+            app:destination="@id/feedFragment" />
+        <action
+            android:id="@+id/action_accountFragment_to_createPostFragment"
+            app:destination="@id/createPostFragment" />
+    </fragment>
+
 </navigation>
