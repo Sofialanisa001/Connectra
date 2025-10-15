@@ -13,6 +13,8 @@ import com.example.connectra.databinding.FragmentBusquedaBinding
 import com.example.connectra.ui.adapter.PostAdapter
 import com.example.connectra.ui.model.Post
 import androidx.navigation.fragment.navArgs
+import androidx.navigation.fragment.findNavController
+
 
 
 class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
@@ -70,10 +72,15 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
     }
 
     private fun setupRecyclerView() {
-        adapter = PostAdapter(samplePosts)
+        adapter = PostAdapter(samplePosts) { post ->
+            val action = BusquedaFragmentDirections.actionBusquedaFragmentToDetallePostFragment()
+            findNavController().navigate(action)
+        }
         binding.postsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.postsRecyclerView.adapter = adapter
     }
+
+
 
     private fun setupSearch() {
         // Botón de búsqueda del teclado (actionSearch)
@@ -110,8 +117,12 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
                         it.titulo.contains(trimmedQuery, ignoreCase = true)
             }
 
-            adapter = PostAdapter(filtered)
+            adapter = PostAdapter(filtered) { post ->
+                val action = BusquedaFragmentDirections.actionBusquedaFragmentToDetallePostFragment()
+                findNavController().navigate(action)
+            }
             binding.postsRecyclerView.adapter = adapter
+
 
             // Ocultar spinner y mostrar resultados
             binding.loadingSpinner.visibility = View.GONE

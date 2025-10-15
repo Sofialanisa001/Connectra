@@ -22,7 +22,7 @@
 
         <!-- Botón regresar -->
         <ImageView
-            android:id="@+id/btn_back"
+            android:id="@+id/btnRegresar"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:src="@drawable/ic_left_arrow"
@@ -40,7 +40,7 @@
             android:text="Regresar al Feed"
             android:textColor="@color/text"
             android:textSize="20sp"
-            app:layout_constraintStart_toEndOf="@id/btn_back"
+            app:layout_constraintStart_toEndOf="@id/btnRegresar"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
             android:paddingStart="12dp"/>
@@ -75,6 +75,7 @@
                 android:gravity="center_vertical"
                 android:layout_marginBottom="10dp">
 
+                <!-- Foto usuario -->
                 <ImageView
                     android:id="@+id/FotoUsuario"
                     android:layout_width="40dp"
@@ -85,7 +86,7 @@
                     android:background="@drawable/background_circle"
                     android:clipToOutline="true"/>
 
-
+                <!-- Usuario -->
                 <TextView
                     android:id="@+id/Usuario"
                     android:layout_width="wrap_content"
@@ -102,6 +103,7 @@
                     android:layout_marginEnd="8dp"
                     android:background="@drawable/ic_circle_dot" />
 
+                <!-- Fecha -->
                 <TextView
                     android:id="@+id/Fecha"
                     android:layout_width="wrap_content"
@@ -299,6 +301,15 @@
             </LinearLayout>
 
             <!-- RecyclerView para comentarios -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerComentarios"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:clipToPadding="false"
+                android:scrollbars="vertical"
+                tools:listitem="@layout/item_comentario"/>
 
         </LinearLayout>
 

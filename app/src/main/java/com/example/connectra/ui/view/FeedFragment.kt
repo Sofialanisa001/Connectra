@@ -60,9 +60,13 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
             )
         )
 
-        val adapter = PostAdapter(samplePosts)
+        val adapter = PostAdapter(samplePosts) { post ->
+            findNavController().navigate(R.id.action_feedFragment_to_detallePostFragment)
+        }
+
         binding.postsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.postsRecyclerView.adapter = adapter
+
     }
 
     private fun setupSearchNavigation() {

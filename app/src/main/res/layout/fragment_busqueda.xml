@@ -52,6 +52,7 @@
                 android:background="@android:color/transparent"
                 android:hint="@string/search_icon_description"
                 android:textColorHint="@color/gray"
+                android:textColor="@color/text"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"

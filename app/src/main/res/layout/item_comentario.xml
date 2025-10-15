@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Contenedor principal del comentario -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Contenedor datos -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- Foto de perfil -->
+            <ImageView
+                android:id="@+id/fotoPerfilComentario"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/background_circle"
+                android:clipToOutline="true"
+                android:scaleType="centerCrop"
+                android:src="@mipmap/image_avatar_1_round" />
+
+            <!-- Usuario -->
+            <TextView
+                android:id="@+id/UsuarioComentario"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="Usuario"
+                android:textColor="@color/black"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="5dp"
+                android:layout_height="5dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/ic_circle_dot" />
+
+            <!-- Fecha -->
+            <TextView
+                android:id="@+id/FechaComentario"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="09/19/25"
+                android:textColor="@color/gray"
+                android:textSize="14sp" />
+
+            <View
+                android:layout_width="5dp"
+                android:layout_height="5dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/ic_circle_dot" />
+
+            <!-- Hora -->
+            <TextView
+                android:id="@+id/HoraComentario"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="14:01hr"
+                android:textColor="@color/gray"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+
+        <!-- TEXTO DEL COMENTARIO -->
+        <TextView
+            android:id="@+id/textoComentario"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
+            android:text="Este es un comentario de ejemplo"
+            android:textColor="@color/text"
+            android:textSize="16sp" />
+
+        <!-- Barra de interacción -->
+        <com.google.android.flexbox.FlexboxLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="4dp"
+            android:layout_marginBottom="4dp"
+            app:flexWrap="wrap"
+            app:justifyContent="flex_start"
+            app:alignItems="center"
+            app:alignContent="flex_start">
+
+            <!-- Like -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/background_border_interacciones"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp">
+
+                <ImageView
+                    android:id="@+id/iconoLike"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_like" />
+
+                <TextView
+                    android:id="@+id/numeroLike"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="12"
+                    android:textColor="@color/gray"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- Dislike -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/background_border_interacciones"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp">
+
+                <ImageView
+                    android:id="@+id/iconoDislike"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_dislike" />
+
+                <TextView
+                    android:id="@+id/numeroDislike"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="1"
+                    android:textColor="@color/gray"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- Responder -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="4dp">
+
+                <TextView
+                    android:id="@+id/BtnResponder"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="Responder"
+                    android:textColor="@color/gray"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+        </com.google.android.flexbox.FlexboxLayout>
+
+    </LinearLayout>
+
+    <!-- VER RESPUESTAS -->
+    <LinearLayout
+        android:id="@+id/layoutVerRespuestas"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="8dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/iconoVerRespuestas"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:src="@drawable/ic_more"
+            android:textColor="@color/primary"
+            android:layout_marginEnd="4dp" />
+
+        <TextView
+            android:id="@+id/btnVerRespuestas"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Ver respuestas"
+            android:textColor="@color/primary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- INPUT DE RESPUESTA -->
+    <LinearLayout
+        android:id="@+id/layoutResponder"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="8dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/background_with_border"
+        android:visibility="gone">
+
+        <EditText
+            android:id="@+id/inputRespuesta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Contestando Comentario"
+            android:textColor="@color/text"
+            android:textColorHint="@color/gray"
+            android:textSize="14sp"
+            android:padding="8dp"
+            android:background="@android:color/transparent"
+            android:inputType="textCapSentences|textMultiLine"
+            android:maxLines="3" />
+
+        <!-- Botones -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="end"
+            android:layout_marginTop="4dp">
+
+            <!-- Botón Cancelar -->
+            <TextView
+                android:id="@+id/btnCancelarRespuesta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Cancelar"
+                android:padding="6dp"
+                android:background="@drawable/background_btn_cancelar"
+                android:textColor="@color/text"
+                android:textSize="13sp"
+                android:layout_marginEnd="12dp" />
+
+            <!-- Botón Comentar -->
+            <TextView
+                android:id="@+id/btnEnviarRespuesta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/background_btn_comentar"
+                android:text="Comentar"
+                android:padding="6dp"
+                android:textColor="@android:color/white"
+                android:textStyle="bold"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- CONTENEDOR DE RESPUESTAS ANIDADAS -->
+    <LinearLayout
+        android:id="@+id/contenedorRespuestas"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="10dp"
+        android:visibility="gone" />
+
+</LinearLayout>

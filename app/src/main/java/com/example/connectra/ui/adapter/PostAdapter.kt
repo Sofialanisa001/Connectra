@@ -7,7 +7,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.connectra.databinding.ItemPostImageBinding
 import com.example.connectra.ui.model.Post
 
-class PostAdapter(private val posts: List<Post>) : RecyclerView.Adapter<PostAdapter.PostViewHolder>() {
+class PostAdapter(
+    private val posts: List<Post>,
+    private val onPostClick: (Post) -> Unit
+) : RecyclerView.Adapter<PostAdapter.PostViewHolder>() {
 
     inner class PostViewHolder(val binding: ItemPostImageBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -24,7 +27,6 @@ class PostAdapter(private val posts: List<Post>) : RecyclerView.Adapter<PostAdap
         holder.binding.Fecha.text = post.fecha
         holder.binding.Titulo.text = post.titulo
 
-        // Imagen del post
         if (post.imagenPost != 0) {
             holder.binding.PostImagen.visibility = View.VISIBLE
             holder.binding.PostImagen.setImageResource(post.imagenPost)
@@ -32,11 +34,17 @@ class PostAdapter(private val posts: List<Post>) : RecyclerView.Adapter<PostAdap
             holder.binding.PostImagen.visibility = View.GONE
         }
 
-        // Interacciones
         holder.binding.numeroLike.text = post.likes
         holder.binding.numeroDislike.text = post.dislikes
         holder.binding.numeroComentarios.text = post.comentarios
+
+        // Click listener para abrir DetallePostFragment
+        holder.binding.root.setOnClickListener {
+            onPostClick(post)
+        }
     }
+
+
 
     override fun getItemCount() = posts.size
 }
