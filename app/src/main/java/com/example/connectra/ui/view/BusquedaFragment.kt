@@ -93,6 +93,11 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
             }
         }
 
+        // Botón de búsqueda
+        binding.searchIcon.setOnClickListener {
+            performSearch(binding.searchInput.text.toString())
+        }
+
         // Botón de regreso
         binding.btnBack.setOnClickListener {
             requireActivity().onBackPressedDispatcher.onBackPressed()

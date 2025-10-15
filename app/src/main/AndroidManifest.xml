@@ -13,7 +13,8 @@
         android:theme="@style/Theme.Connectra">
         <activity
             android:name=".ui.view.MainActivity"
-            android:exported="false" />
+            android:exported="true"
+            android:windowSoftInputMode="adjustPan"/>
         <activity
             android:name=".ui.view.AuthActivity"
             android:exported="true"
@@ -24,6 +25,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
     </application>
 
 </manifest>

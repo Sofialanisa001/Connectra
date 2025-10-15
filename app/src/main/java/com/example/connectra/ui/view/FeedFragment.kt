@@ -70,22 +70,29 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
     }
 
     private fun setupSearchNavigation() {
+        // Función para navegar a BusquedaFragment
+        fun performSearch(query: String) {
+            val trimmedQuery = query.trim()
+            if (trimmedQuery.isNotEmpty()) {
+                val action = FeedFragmentDirections.actionFeedFragmentToBusquedaFragment(trimmedQuery)
+                findNavController().navigate(action)
+                binding.searchInput.text.clear()
+            }
+        }
+
         // Escucha el botón de búsqueda del teclado
         binding.searchInput.setOnEditorActionListener { v: TextView, actionId: Int, event: KeyEvent? ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                val query = v.text.toString().trim()
-                if (query.isNotEmpty()) {
-                    // Navegar a BusquedaFragment pasando el texto como argumento
-                    val action = FeedFragmentDirections.actionFeedFragmentToBusquedaFragment(query)
-                    findNavController().navigate(action)
-
-                    // Limpia el input de búsqueda
-                    binding.searchInput.text.clear()
-                }
+                performSearch(v.text.toString())
                 true
             } else {
                 false
             }
+        }
+
+        // Escucha click en el icono de búsqueda
+        binding.searchIcon.setOnClickListener {
+            performSearch(binding.searchInput.text.toString())
         }
     }
 

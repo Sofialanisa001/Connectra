@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:padding="12dp">
+
+    <!-- Contenedor de la imagen -->
+    <FrameLayout
+        android:id="@+id/image_container"
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:layout_marginEnd="12dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <!-- Imagen -->
+        <ImageView
+            android:id="@+id/image_foto"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:src="@mipmap/image_post_2_foreground"
+            android:contentDescription="Foto seleccionada"
+            android:clipToOutline="true"/>
+
+        <!-- Botón eliminar (X) -->
+        <ImageView
+            android:id="@+id/btnEliminar"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="4dp"
+            android:background="@drawable/background_close_circle"
+            android:padding="4dp"
+            android:src="@drawable/ic_close"
+            android:contentDescription="Eliminar foto"/>
+    </FrameLayout>
+
+    <!-- Campo de descripción -->
+    <EditText
+        android:id="@+id/inputDescripcionFoto"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginLeft="10dp"
+        android:hint="Escribe una descripción de la foto"
+        android:background="@android:color/transparent"
+        android:maxLines="6"
+        android:padding="10dp"
+        android:gravity="top|start"
+        android:textColor="@color/text"
+        android:textColorHint="@color/gray"
+        android:textSize="16sp"
+        android:inputType="textMultiLine|textCapSentences"
+        android:minHeight="120dp"
+        app:layout_constraintStart_toEndOf="@id/image_container"
+        app:layout_constraintTop_toTopOf="@id/image_container"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toBottomOf="@id/image_container"/>
+</androidx.constraintlayout.widget.ConstraintLayout>
