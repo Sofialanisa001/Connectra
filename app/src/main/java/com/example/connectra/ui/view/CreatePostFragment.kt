@@ -4,13 +4,15 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.connectra.R
 import com.example.connectra.ui.adapter.FotoCreatePostAdapter
-import androidx.navigation.fragment.findNavController
-import android.widget.ImageView
+import androidx.appcompat.app.AlertDialog
+import android.widget.Button
 
 class CreatePostFragment : Fragment() {
 
@@ -27,8 +29,6 @@ class CreatePostFragment : Fragment() {
             listOf(
                 R.mipmap.image_post_2_foreground,
                 R.mipmap.image_post_2_foreground,
-                R.mipmap.image_post_2_foreground,
-                R.mipmap.image_post_2_foreground,
                 R.mipmap.image_post_2_foreground
             )
         )
@@ -36,9 +36,85 @@ class CreatePostFragment : Fragment() {
         // Botón regresar
         val btnRegresar = view.findViewById<ImageView>(R.id.btnRegresar)
         btnRegresar.setOnClickListener {
-            findNavController().navigate(R.id.action_createPostFragment_to_feedFragment)
+            mostrarDialogSalir()
         }
+
+        // Botón publicar
+        val btnPublicar = view.findViewById<Button>(R.id.btnPublicar)
+        btnPublicar.setOnClickListener {
+            mostrarDialogPublicar()
+        }
+
 
         return view
     }
+
+    private fun mostrarDialogSalir() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_salir_create_post, null)
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .setCancelable(false)
+            .create()
+
+        dialog.setCanceledOnTouchOutside(true)
+
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        // Botones del diálogo
+        val btnGuardar = dialogView.findViewById<View>(R.id.btnGuardarBorrador)
+        val btnDescartar = dialogView.findViewById<View>(R.id.btnDescartar)
+        val btnContinuar = dialogView.findViewById<View>(R.id.btnContinuarEditando)
+
+
+        btnGuardar.setOnClickListener {
+            dialog.dismiss()
+            findNavController().navigate(R.id.action_createPostFragment_to_feedFragment)
+        }
+
+        btnDescartar.setOnClickListener {
+            dialog.dismiss()
+            findNavController().navigate(R.id.action_createPostFragment_to_feedFragment)
+        }
+
+        btnContinuar.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    private fun mostrarDialogPublicar() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_publicar_create_post, null)
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .setCancelable(false)
+            .create()
+
+        dialog.setCanceledOnTouchOutside(true)
+
+        // Fondo transparente para que las esquinas redondeadas se vean
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        // Botones dentro del diálogo
+        val btnGuardar = dialogView.findViewById<View>(R.id.btnGuardarBorrador)
+        val btnEditar = dialogView.findViewById<View>(R.id.btnEditar)
+        val btnPublicar = dialogView.findViewById<View>(R.id.btnPublicar)
+
+        btnGuardar.setOnClickListener {
+            dialog.dismiss()
+            findNavController().navigate(R.id.action_createPostFragment_to_feedFragment)
+        }
+
+        btnEditar.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnPublicar.setOnClickListener {
+            dialog.dismiss()
+            findNavController().navigate(R.id.action_createPostFragment_to_accountFragment)
+        }
+
+        dialog.show()
+    }
+
 }
