@@ -72,10 +72,16 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
     }
 
     private fun setupRecyclerView() {
-        adapter = PostAdapter(samplePosts) { post ->
-            val action = BusquedaFragmentDirections.actionBusquedaFragmentToDetallePostFragment()
-            findNavController().navigate(action)
-        }
+        adapter = PostAdapter(
+            posts = samplePosts,
+            onPostClick = { post ->
+                val action = BusquedaFragmentDirections.actionBusquedaFragmentToDetallePostFragment()
+                findNavController().navigate(action)
+            },
+            onMenuOptionClick = null,
+            showMenu = false
+        )
+
         binding.postsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.postsRecyclerView.adapter = adapter
     }
@@ -122,10 +128,16 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
                         it.titulo.contains(trimmedQuery, ignoreCase = true)
             }
 
-            adapter = PostAdapter(filtered) { post ->
-                val action = BusquedaFragmentDirections.actionBusquedaFragmentToDetallePostFragment()
-                findNavController().navigate(action)
-            }
+            adapter = PostAdapter(
+                posts = filtered,
+                onPostClick = { post ->
+                    val action = BusquedaFragmentDirections.actionBusquedaFragmentToDetallePostFragment()
+                    findNavController().navigate(action)
+                },
+                onMenuOptionClick = null,
+                showMenu = false
+            )
+
             binding.postsRecyclerView.adapter = adapter
 
 

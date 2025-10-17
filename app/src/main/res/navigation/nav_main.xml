@@ -89,6 +89,12 @@
         android:name="com.example.connectra.ui.view.AccountFragment"
         android:label="fragment_account"
         tools:layout="@layout/fragment_account">
+
+        <argument
+            android:name="startTab"
+            app:argType="string"
+            android:defaultValue="myPost" />
+
         <action
             android:id="@+id/action_accountFragment_to_feedFragment"
             app:destination="@id/feedFragment" />
@@ -96,5 +102,6 @@
             android:id="@+id/action_accountFragment_to_createPostFragment"
             app:destination="@id/createPostFragment" />
     </fragment>
+
 
 </navigation>

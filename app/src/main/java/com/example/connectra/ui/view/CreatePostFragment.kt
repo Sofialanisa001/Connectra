@@ -13,6 +13,9 @@ import com.example.connectra.R
 import com.example.connectra.ui.adapter.FotoCreatePostAdapter
 import androidx.appcompat.app.AlertDialog
 import android.widget.Button
+import androidx.core.os.bundleOf
+import androidx.navigation.NavOptions
+
 
 class CreatePostFragment : Fragment() {
 
@@ -111,8 +114,18 @@ class CreatePostFragment : Fragment() {
 
         btnPublicar.setOnClickListener {
             dialog.dismiss()
-            findNavController().navigate(R.id.action_createPostFragment_to_accountFragment)
+
+            val navOptions = NavOptions.Builder()
+                .setPopUpTo(R.id.nav_main, false) // Limpiar la pila hasta nav_main, pero no eliminarlo
+                .build()
+
+            findNavController().navigate(
+                R.id.accountFragment,
+                bundleOf("startTab" to "myPost"),
+                navOptions
+            )
         }
+
 
         dialog.show()
     }

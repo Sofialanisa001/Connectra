@@ -60,9 +60,10 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
             )
         )
 
-        val adapter = PostAdapter(samplePosts) { post ->
+        val adapter = PostAdapter(samplePosts, onPostClick = { post ->
             findNavController().navigate(R.id.action_feedFragment_to_detallePostFragment)
-        }
+        }, showMenu = false) // <- aquí ocultas los 3 puntos
+
 
         binding.postsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.postsRecyclerView.adapter = adapter

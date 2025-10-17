@@ -7,6 +7,7 @@
     android:layout_height="match_parent"
     tools:context=".ui.view.MainActivity">
 
+    <!-- Se carga el fragmento -->
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/nav_host_fragment"
         android:name="androidx.navigation.fragment.NavHostFragment"
@@ -19,6 +20,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:navGraph="@navigation/nav_main" />
 
+    <!-- Sombra arriba del menu -->
     <View
         android:layout_width="0dp"
         android:layout_height="15dp"
@@ -27,6 +29,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"/>
 
+    <!-- Navegacion -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigationMenu"
         android:layout_width="0dp"

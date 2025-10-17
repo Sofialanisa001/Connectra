@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:id="@+id/myPostFragment"
+        android:icon="@drawable/ic_posts"
+        android:title="Mis Publicaciones" />
+
+    <item android:id="@+id/favoritesFragment"
+        android:icon="@drawable/ic_favorite"
+        android:title="Favoritos" />
+
+    <item android:id="@+id/draftsFragment"
+        android:icon="@drawable/ic_save_draft"
+        android:title="Borradores" />
+</menu>
