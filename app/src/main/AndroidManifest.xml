@@ -26,6 +26,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.view.EditPostActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustPan"/>
+
     </application>
 
 </manifest>

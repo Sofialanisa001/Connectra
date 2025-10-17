@@ -11,6 +11,8 @@ import com.example.connectra.ui.model.Post
 import android.widget.Toast
 import androidx.navigation.fragment.findNavController
 import com.example.connectra.ui.view.MyPostFragmentDirections
+import androidx.core.os.bundleOf
+import android.content.Intent
 
 class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
 
@@ -63,13 +65,8 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
             onMenuOptionClick = { post, itemId ->
                 when(itemId) {
                     R.id.btnEditar -> {
-                        val mainNavController = requireActivity()
-                            .supportFragmentManager
-                            .findFragmentById(R.id.nav_host_fragment) // NavHost principal
-                            ?.findNavController()
+                        (requireActivity() as MainActivity).openEditPostActivity()
 
-                        // Navegar solo a EditPostFragment
-                        mainNavController?.navigate(R.id.editPostFragment)
                     }
                     R.id.btnEliminar -> {
                         Toast.makeText(requireContext(), "Eliminar: ${post.titulo}", Toast.LENGTH_SHORT).show()

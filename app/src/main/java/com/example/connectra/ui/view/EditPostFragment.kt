@@ -17,6 +17,9 @@ import com.example.connectra.ui.adapter.FotoCreatePostAdapter
 import androidx.navigation.NavController
 import androidx.core.os.bundleOf
 import androidx.navigation.NavOptions
+import android.content.Intent
+import android.app.Activity
+
 
 
 class EditPostFragment : Fragment() {
@@ -92,7 +95,7 @@ class EditPostFragment : Fragment() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_salir_create_post, null)
         val dialog = AlertDialog.Builder(requireContext())
             .setView(dialogView)
-            .setCancelable(false)
+            .setCancelable(true)
             .create()
 
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
@@ -103,29 +106,27 @@ class EditPostFragment : Fragment() {
 
         btnGuardar.setOnClickListener {
             dialog.dismiss()
-
-            // Volver a AccountFragment mostrando myPost
-            findNavController().navigate(
-                R.id.accountFragment,
-                bundleOf("startTab" to "myPost"),
-                NavOptions.Builder()
-                    .setPopUpTo(R.id.accountFragment, true)
-                    .build()
-            )
-
+            (requireActivity() as EditPostActivity).apply {
+                val resultIntent = Intent()
+                resultIntent.putExtra("startTab", "drafts") // o "myPost"
+                setResult(Activity.RESULT_OK, resultIntent)
+                finish() // cierra EditPostActivity
+            }
         }
+
+
 
         btnDescartar.setOnClickListener {
             dialog.dismiss()
-            // Volver a AccountFragment mostrando myPost
-            findNavController().navigate(
-                R.id.accountFragment,
-                bundleOf("startTab" to "myPost"),
-                NavOptions.Builder()
-                    .setPopUpTo(R.id.accountFragment, true)
-                    .build()
-            )
+
+            requireActivity().apply {
+                val intent = Intent(this, MainActivity::class.java)
+                intent.putExtra("startTab", "myPost")
+                startActivity(intent)
+                finish()
+            }
         }
+
 
         btnContinuar.setOnClickListener { dialog.dismiss() }
 
@@ -136,7 +137,7 @@ class EditPostFragment : Fragment() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_publicar_create_post, null)
         val dialog = AlertDialog.Builder(requireContext())
             .setView(dialogView)
-            .setCancelable(false)
+            .setCancelable(true)
             .create()
 
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
@@ -147,24 +148,28 @@ class EditPostFragment : Fragment() {
 
         btnGuardar.setOnClickListener {
             dialog.dismiss()
-
-            // Volver a AccountFragment mostrando myPost
-            findNavController().navigate(
-                R.id.accountFragment,
-                bundleOf("startTab" to "myPost"),
-                NavOptions.Builder()
-                    .setPopUpTo(R.id.accountFragment, true)
-                    .build()
-            )
-
+            (requireActivity() as EditPostActivity).apply {
+                val resultIntent = Intent()
+                resultIntent.putExtra("startTab", "drafts") // o "myPost"
+                setResult(Activity.RESULT_OK, resultIntent)
+                finish() // cierra EditPostActivity
+            }
         }
+
 
         btnEditar.setOnClickListener { dialog.dismiss() }
 
         btnPublicar.setOnClickListener {
             dialog.dismiss()
-            findNavController().navigate(R.id.feedFragment)
+
+            requireActivity().apply {
+                val intent = Intent(this, MainActivity::class.java)
+                intent.putExtra("startTab", "feed")
+                startActivity(intent)
+                finish()
+            }
         }
+
 
         dialog.show()
     }
