@@ -99,6 +99,7 @@ class PostAdapter(
 
                 btnEditar.setOnClickListener {
                     popupWindow.dismiss()
+                    onMenuOptionClick?.invoke(post, R.id.btnEditar)
                 }
 
                 btnEliminar.setOnClickListener {

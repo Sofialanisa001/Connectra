@@ -103,5 +103,12 @@
             app:destination="@id/createPostFragment" />
     </fragment>
 
+    <!-- EditPostFragment -->
+    <fragment
+        android:id="@+id/editPostFragment"
+        android:name="com.example.connectra.ui.view.EditPostFragment"
+        android:label="Editar Post"
+        tools:layout="@layout/fragment_edit_post" />
+
 
 </navigation>

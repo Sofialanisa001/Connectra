@@ -45,4 +45,37 @@ class AccountFragment : Fragment() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+
+        val startTab = arguments?.getString("startTab") ?: return
+        val navHostFragment =
+            childFragmentManager.findFragmentById(R.id.nav_perfil_host_fragment)
+        val navController = navHostFragment?.findNavController() ?: return
+
+        val destinationId = when(startTab) {
+            "myPost" -> R.id.myPostFragment
+            "favorites" -> R.id.favoritesFragment
+            "drafts" -> R.id.draftsFragment
+            else -> R.id.myPostFragment
+        }
+
+        if (navController.currentDestination?.id != destinationId) {
+            navController.navigate(destinationId)
+        }
+
+        // Si se indica gotoDrafts, navegar a draftsFragment después de myPostFragment
+        val gotoDrafts = arguments?.getBoolean("gotoDrafts") ?: false
+        if (gotoDrafts) {
+            navController.navigate(R.id.draftsFragment)
+            arguments?.remove("gotoDrafts")
+        }
+
+        // Limpiar startTab para no volver a navegar automáticamente
+        arguments?.remove("startTab")
+    }
+
+
+
+
 }

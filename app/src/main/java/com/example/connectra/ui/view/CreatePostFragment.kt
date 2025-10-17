@@ -28,13 +28,13 @@ class CreatePostFragment : Fragment() {
         // RecyclerView
         val recycler = view.findViewById<RecyclerView>(R.id.recyclerFotos)
         recycler.layoutManager = LinearLayoutManager(requireContext())
-        recycler.adapter = FotoCreatePostAdapter(
-            listOf(
-                R.mipmap.image_post_2_foreground,
-                R.mipmap.image_post_2_foreground,
-                R.mipmap.image_post_2_foreground
-            )
+        val fotosConDescripcion = listOf(
+            Pair(R.mipmap.image_post_2_foreground, null),
+            Pair(R.mipmap.image_post_2_foreground, null),
+            Pair(R.mipmap.image_post_2_foreground, null)
         )
+
+        recycler.adapter = FotoCreatePostAdapter(fotosConDescripcion)
 
         // Botón regresar
         val btnRegresar = view.findViewById<ImageView>(R.id.btnRegresar)
@@ -71,7 +71,15 @@ class CreatePostFragment : Fragment() {
 
         btnGuardar.setOnClickListener {
             dialog.dismiss()
-            findNavController().navigate(R.id.action_createPostFragment_to_feedFragment)
+            val navOptions = NavOptions.Builder()
+                .setPopUpTo(R.id.nav_main, false) // Limpiar la pila hasta nav_main, pero no eliminarlo
+                .build()
+
+            findNavController().navigate(
+                R.id.accountFragment,
+                bundleOf("startTab" to "myPost"),
+                navOptions
+            )
         }
 
         btnDescartar.setOnClickListener {
@@ -105,7 +113,15 @@ class CreatePostFragment : Fragment() {
 
         btnGuardar.setOnClickListener {
             dialog.dismiss()
-            findNavController().navigate(R.id.action_createPostFragment_to_feedFragment)
+            val navOptions = NavOptions.Builder()
+                .setPopUpTo(R.id.nav_main, false) // Limpiar la pila hasta nav_main, pero no eliminarlo
+                .build()
+
+            findNavController().navigate(
+                R.id.accountFragment,
+                bundleOf("startTab" to "myPost"),
+                navOptions
+            )
         }
 
         btnEditar.setOnClickListener {

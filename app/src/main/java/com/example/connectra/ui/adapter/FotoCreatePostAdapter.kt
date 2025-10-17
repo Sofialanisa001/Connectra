@@ -9,7 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.connectra.R
 
 class FotoCreatePostAdapter(
-    private val fotos: List<Int> // lista de recursos (por ahora)
+    private val fotos: List<Pair<Int, String?>> // ahora acepta String? (nullable)
 ) : RecyclerView.Adapter<FotoCreatePostAdapter.FotoViewHolder>() {
 
     class FotoViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -25,12 +25,15 @@ class FotoCreatePostAdapter(
     }
 
     override fun onBindViewHolder(holder: FotoViewHolder, position: Int) {
-        val fotoRes = fotos[position]
+        val (fotoRes, descripcion) = fotos[position]
         holder.imageFoto.setImageResource(fotoRes)
 
-        // Ejemplo de acción al eliminar
+        // Asignar la descripción si no es null
+        holder.inputDescripcionFoto.setText(descripcion ?: "")
+
+        // Acción al eliminar (puedes implementar lógica aquí)
         holder.btnEliminar.setOnClickListener {
-            // Aquí puedes manejar el clic para eliminar la imagen si lo implementas
+            // Por ahora no hace nada
         }
     }
 

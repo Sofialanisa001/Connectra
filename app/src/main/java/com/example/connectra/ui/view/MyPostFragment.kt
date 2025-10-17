@@ -9,6 +9,9 @@ import com.example.connectra.databinding.FragmentMyPostsBinding
 import com.example.connectra.ui.adapter.PostAdapter
 import com.example.connectra.ui.model.Post
 import android.widget.Toast
+import androidx.navigation.fragment.findNavController
+import com.example.connectra.ui.view.MyPostFragmentDirections
+
 class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
 
     private var _binding: FragmentMyPostsBinding? = null
@@ -49,21 +52,33 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
         val adapter = PostAdapter(
             posts = myPosts,
             onPostClick = { post ->
-                // Acción al hacer click en el post (abrir detalle)
-                Toast.makeText(requireContext(), "Click en: ${post.titulo}", Toast.LENGTH_SHORT).show()
+                // Navegar hacia el fragmento detalle usando el NavController del host principal
+                val mainNavController = requireActivity()
+                    .supportFragmentManager
+                    .findFragmentById(R.id.nav_host_fragment)
+                    ?.findNavController()
+
+                mainNavController?.navigate(R.id.detallePostFragment)
             },
             onMenuOptionClick = { post, itemId ->
                 when(itemId) {
                     R.id.btnEditar -> {
-                        Toast.makeText(requireContext(), "Editar: ${post.titulo}", Toast.LENGTH_SHORT).show()
+                        val mainNavController = requireActivity()
+                            .supportFragmentManager
+                            .findFragmentById(R.id.nav_host_fragment) // NavHost principal
+                            ?.findNavController()
+
+                        // Navegar solo a EditPostFragment
+                        mainNavController?.navigate(R.id.editPostFragment)
                     }
                     R.id.btnEliminar -> {
                         Toast.makeText(requireContext(), "Eliminar: ${post.titulo}", Toast.LENGTH_SHORT).show()
                     }
                 }
             },
-            showMenu = true // muestra los 3 puntos
+            showMenu = true
         )
+
 
         binding.myPostsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.myPostsRecyclerView.adapter = adapter

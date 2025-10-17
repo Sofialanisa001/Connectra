@@ -47,7 +47,7 @@ class DetallePostFragment : Fragment() {
         binding.recyclerComentarios.adapter = adapter
 
         binding.btnRegresar.setOnClickListener {
-            findNavController().navigate(R.id.action_detallePostFragment_to_feedFragment)
+            findNavController().navigateUp()
         }
 
         binding.ComentarioPost.setOnEditorActionListener { v, actionId, event ->

@@ -5,22 +5,50 @@
     android:id="@+id/nav_perfil"
     app:startDestination="@id/myPostFragment">
 
+    <!-- Mis publicaciones -->
     <fragment
         android:id="@+id/myPostFragment"
         android:name="com.example.connectra.ui.view.MyPostFragment"
         android:label="Mis publicaciones"
-        tools:layout="@layout/fragment_my_posts"/>
+        tools:layout="@layout/fragment_my_posts">
 
+        <!-- Acción para ir al detalle del post -->
+        <action
+            android:id="@+id/action_myPostFragment_to_fragment_detalle_post"
+            app:destination="@id/fragment_detalle_post" />
+
+        <!-- Acción para ir a EditPostFragment -->
+        <action
+            android:id="@+id/action_myPostFragment_to_editPostFragment"
+            app:destination="@id/editPostFragment" />
+    </fragment>
+
+    <!-- Editar post -->
+    <fragment
+        android:id="@+id/editPostFragment"
+        android:name="com.example.connectra.ui.view.EditPostFragment"
+        android:label="Editar Post"
+        tools:layout="@layout/fragment_edit_post" />
+
+    <!-- Favoritos -->
     <fragment
         android:id="@+id/favoritesFragment"
         android:name="com.example.connectra.ui.view.FavoritesFragment"
         android:label="Favoritos"
-        tools:layout="@layout/fragment_favorites"/>
+        tools:layout="@layout/fragment_favorites" />
 
+    <!-- Borradores -->
     <fragment
         android:id="@+id/draftsFragment"
         android:name="com.example.connectra.ui.view.DraftsFragment"
         android:label="Borradores"
-        tools:layout="@layout/fragment_drafts"/>
+        tools:layout="@layout/fragment_drafts" />
+
+    <!-- Detalle del post -->
+    <fragment
+        android:id="@+id/fragment_detalle_post"
+        android:name="com.example.connectra.ui.view.DetallePostFragment"
+        android:label="Detalle del Post"
+        tools:layout="@layout/fragment_detalle_post" />
 
 </navigation>
