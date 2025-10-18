@@ -31,6 +31,17 @@
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 
+        <activity
+            android:name=".ui.view.BusquedaFavoritosActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustPan"/>
+
+        <activity
+            android:name=".ui.view.DetallePostActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustPan"/>
+
+
     </application>
 
 </manifest>

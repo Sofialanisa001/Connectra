@@ -77,7 +77,7 @@ class CreatePostFragment : Fragment() {
 
             findNavController().navigate(
                 R.id.accountFragment,
-                bundleOf("startTab" to "myPost"),
+                bundleOf("startTab" to "drafts"),
                 navOptions
             )
         }
@@ -119,7 +119,7 @@ class CreatePostFragment : Fragment() {
 
             findNavController().navigate(
                 R.id.accountFragment,
-                bundleOf("startTab" to "myPost"),
+                bundleOf("startTab" to "drafts"),
                 navOptions
             )
         }
@@ -130,14 +130,14 @@ class CreatePostFragment : Fragment() {
 
         btnPublicar.setOnClickListener {
             dialog.dismiss()
-
             val navOptions = NavOptions.Builder()
-                .setPopUpTo(R.id.nav_main, false) // Limpiar la pila hasta nav_main, pero no eliminarlo
+                .setPopUpTo(R.id.nav_main, false)
                 .build()
 
+            // Ir a FeedFragment
             findNavController().navigate(
-                R.id.accountFragment,
-                bundleOf("startTab" to "myPost"),
+                R.id.feedFragment,
+                null,
                 navOptions
             )
         }

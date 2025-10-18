@@ -21,7 +21,8 @@ class PostAdapter(
     private val posts: List<Post>,
     private val onPostClick: (Post) -> Unit,
     private val onMenuOptionClick: ((Post, Int) -> Unit)? = null,
-    private val showMenu: Boolean = true
+    private val showMenu: Boolean = true,
+    private val showFavorite: Boolean = true
 ) : RecyclerView.Adapter<PostAdapter.PostViewHolder>() {
 
     inner class PostViewHolder(val binding: ItemPostBinding) :
@@ -111,6 +112,10 @@ class PostAdapter(
         } else {
             binding.btnOpciones.visibility = View.GONE
         }
+
+        // Mostrar u ocultar el icono de favorito
+        binding.iconoFavorito.visibility = if (showFavorite) View.VISIBLE else View.GONE
+
     }
 
     private fun showEliminarDialog(context: Context) {

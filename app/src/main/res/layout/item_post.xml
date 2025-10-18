@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
@@ -97,89 +98,112 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:paddingTop="4dp"
-            android:paddingBottom="4dp">
+            android:paddingBottom="4dp"
+            android:gravity="center_vertical">
 
-            <!-- Like -->
+            <!-- Likes, Dislike y Comentarios dentro de un LinearLayout horizontal -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingVertical="4dp"
-                android:paddingHorizontal="12dp"
-                android:layout_marginEnd="16dp"
-                android:background="@drawable/background_border_interacciones">
+                android:gravity="center_vertical">
 
-                <ImageView
-                    android:id="@+id/iconoLike"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_like" />
-
-                <TextView
-                    android:id="@+id/numeroLike"
+                <!-- Like -->
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="12"
-                    android:layout_marginStart="4dp"
-                    android:textSize="18sp"
-                    android:textColor="@color/gray" />
-            </LinearLayout>
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingVertical="4dp"
+                    android:paddingHorizontal="12dp"
+                    android:layout_marginEnd="16dp"
+                    android:background="@drawable/background_border_interacciones">
 
-            <!-- Dislike -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingVertical="4dp"
-                android:paddingHorizontal="12dp"
-                android:layout_marginEnd="16dp"
-                android:background="@drawable/background_border_interacciones">
+                    <ImageView
+                        android:id="@+id/iconoLike"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@drawable/ic_like" />
 
-                <ImageView
-                    android:id="@+id/iconoDislike"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_dislike" />
+                    <TextView
+                        android:id="@+id/numeroLike"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="12"
+                        android:layout_marginStart="4dp"
+                        android:textSize="18sp"
+                        android:textColor="@color/gray" />
+                </LinearLayout>
 
-                <TextView
-                    android:id="@+id/numeroDislike"
+                <!-- Dislike -->
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="1"
-                    android:textSize="18sp"
-                    android:layout_marginStart="4dp"
-                    android:textColor="@color/gray" />
-            </LinearLayout>
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingVertical="4dp"
+                    android:paddingHorizontal="12dp"
+                    android:layout_marginEnd="16dp"
+                    android:background="@drawable/background_border_interacciones">
 
-            <!-- Comentario -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingVertical="4dp"
-                android:paddingHorizontal="12dp"
-                android:layout_marginEnd="16dp"
-                android:background="@drawable/background_border_interacciones">
+                    <ImageView
+                        android:id="@+id/iconoDislike"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@drawable/ic_dislike" />
 
-                <ImageView
-                    android:id="@+id/iconoComentarios"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_comment" />
+                    <TextView
+                        android:id="@+id/numeroDislike"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="1"
+                        android:textSize="18sp"
+                        android:layout_marginStart="4dp"
+                        android:textColor="@color/gray" />
+                </LinearLayout>
 
-                <TextView
-                    android:id="@+id/numeroComentarios"
+                <!-- Comentario -->
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="3"
-                    android:textSize="18sp"
-                    android:layout_marginStart="4dp"
-                    android:textColor="@color/gray" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingVertical="4dp"
+                    android:paddingHorizontal="12dp"
+                    android:layout_marginEnd="16dp"
+                    android:background="@drawable/background_border_interacciones">
+
+                    <ImageView
+                        android:id="@+id/iconoComentarios"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@drawable/ic_comment" />
+
+                    <TextView
+                        android:id="@+id/numeroComentarios"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="3"
+                        android:textSize="18sp"
+                        android:layout_marginStart="4dp"
+                        android:textColor="@color/gray" />
+                </LinearLayout>
             </LinearLayout>
 
+            <!-- Spacer para empujar el favorito a la derecha -->
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"/>
+
+            <!-- Favorito -->
+            <ImageView
+                android:id="@+id/iconoFavorito"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:src="@drawable/ic_favorite"
+                android:layout_gravity="center_vertical"
+                app:tint="@color/primary"/>
         </LinearLayout>
 
     </LinearLayout>

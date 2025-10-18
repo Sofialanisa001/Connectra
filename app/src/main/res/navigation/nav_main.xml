@@ -110,5 +110,21 @@
         android:label="Editar Post"
         tools:layout="@layout/fragment_edit_post" />
 
+    <!-- BusquedaFavoritos -->
+    <fragment
+        android:id="@+id/busquedaFavoritosFragment"
+        android:name="com.example.connectra.ui.view.BusquedaFavoritosFragment"
+        android:label="fragment_busqueda_favoritos"
+        tools:layout="@layout/fragment_busqueda_favoritos">
+
+        <action
+            android:id="@+id/action_favoritesFragment_to_busquedaFavoritosFragment"
+            app:destination="@id/busquedaFavoritosFragment" />
+
+        <action
+            android:id="@+id/action_busquedaFavoritosFragment_to_detallePostFragment"
+            app:destination="@id/detallePostFragment" />
+    </fragment>
+
 
 </navigation>

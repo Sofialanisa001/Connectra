@@ -118,12 +118,11 @@ class EditPostFragment : Fragment() {
 
         btnDescartar.setOnClickListener {
             dialog.dismiss()
-
-            requireActivity().apply {
-                val intent = Intent(this, MainActivity::class.java)
-                intent.putExtra("startTab", "myPost")
-                startActivity(intent)
-                finish()
+            (requireActivity() as EditPostActivity).apply {
+                val resultIntent = Intent()
+                resultIntent.putExtra("startTab", "myPost")
+                setResult(Activity.RESULT_OK, resultIntent)
+                finish() // cierra EditPostActivity y regresa al MainActivity original
             }
         }
 

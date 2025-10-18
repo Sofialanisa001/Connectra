@@ -74,12 +74,15 @@ class MainActivity : AppCompatActivity() {
 
         // 🔹 Si la actividad se abrió con un parámetro de redirección
         intent.getStringExtra("startTab")?.let { startTab ->
+            val navController = (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment).navController
             when (startTab) {
                 "myPost" -> navController.navigate(R.id.accountFragment, bundleOf("startTab" to "myPost"))
                 "drafts" -> navController.navigate(R.id.accountFragment, bundleOf("startTab" to "drafts"))
                 "feed" -> navController.navigate(R.id.feedFragment)
+                "detallePost" -> navController.navigate(R.id.detallePostFragment)
             }
         }
+
     }
 
     // 🔹 Función pública para abrir EditPostActivity desde cualquier fragmento

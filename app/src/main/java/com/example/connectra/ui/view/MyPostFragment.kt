@@ -73,7 +73,8 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
                     }
                 }
             },
-            showMenu = true
+            showMenu = true,
+            showFavorite = false
         )
 
 
