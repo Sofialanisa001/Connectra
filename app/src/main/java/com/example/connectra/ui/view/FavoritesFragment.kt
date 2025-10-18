@@ -78,7 +78,8 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
                 mainNavController?.navigate(R.id.detallePostFragment)
             },
             showMenu = false,
-            showFavorite = true
+            showFavorite = true,
+            showInteractions = true
         )
 
         binding.postsRecyclerView.layoutManager = LinearLayoutManager(requireContext())

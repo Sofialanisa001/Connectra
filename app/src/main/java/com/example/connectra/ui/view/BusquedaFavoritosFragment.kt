@@ -99,7 +99,8 @@ class BusquedaFavoritosFragment : Fragment(R.layout.fragment_busqueda_favoritos)
                 requireContext().startActivity(intent)
             },
             showMenu = false,
-            showFavorite = true
+            showFavorite = true,
+            showInteractions = true
         )
 
         binding.postsRecyclerView.layoutManager = LinearLayoutManager(requireContext())

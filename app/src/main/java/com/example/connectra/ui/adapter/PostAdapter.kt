@@ -22,7 +22,10 @@ class PostAdapter(
     private val onPostClick: (Post) -> Unit,
     private val onMenuOptionClick: ((Post, Int) -> Unit)? = null,
     private val showMenu: Boolean = true,
-    private val showFavorite: Boolean = true
+    private val showFavorite: Boolean = true,
+    private val showInteractions: Boolean = true,
+    private val showPublishOption: Boolean = false,
+    private val onPublish: ((Post) -> Unit)? = null
 ) : RecyclerView.Adapter<PostAdapter.PostViewHolder>() {
 
     inner class PostViewHolder(val binding: ItemPostBinding) :
@@ -95,18 +98,41 @@ class PostAdapter(
                 popupWindow.showAsDropDown(view, offsetX, offsetY)
 
                 // Referencias a botones del menú
+                val btnPublicar = popupView.findViewById<View>(R.id.btnPublicar)
+                val linePublicar = popupView.findViewById<View>(R.id.linePublicar)
+
+                val visible = if (showPublishOption) View.VISIBLE else View.GONE
+                btnPublicar.visibility = visible
+                linePublicar.visibility = visible
+
+
                 val btnEditar = popupView.findViewById<View>(R.id.btnEditar)
+
                 val btnEliminar = popupView.findViewById<View>(R.id.btnEliminar)
+
+                btnPublicar.setOnClickListener {
+                    popupWindow.dismiss()
+                    showPublicarDialogPublicar(context = view.context, post = post)
+                }
 
                 btnEditar.setOnClickListener {
                     popupWindow.dismiss()
-                    onMenuOptionClick?.invoke(post, R.id.btnEditar)
+                    if (showPublishOption) {
+                        // Redirigir a editar borrador
+                    } else {
+                        onMenuOptionClick?.invoke(post, R.id.btnEditar)
+                    }
                 }
 
                 btnEliminar.setOnClickListener {
                     popupWindow.dismiss()
-                    showEliminarDialog(view.context)
+                    if (showPublishOption) {
+                        showEliminarDialogPublicar(context = view.context, post = post)
+                    } else {
+                        showEliminarDialog(view.context)
+                    }
                 }
+
             }
 
         } else {
@@ -115,6 +141,11 @@ class PostAdapter(
 
         // Mostrar u ocultar el icono de favorito
         binding.iconoFavorito.visibility = if (showFavorite) View.VISIBLE else View.GONE
+
+        // Contenedor de interacciones (likes, dislikes, comentarios)
+        binding.root.findViewById<View>(R.id.interactionsContainer)?.visibility =
+            if (showInteractions) View.VISIBLE else View.GONE
+
 
     }
 
@@ -149,6 +180,72 @@ class PostAdapter(
 
         dialog.show()
     }
+
+    private fun showEliminarDialogPublicar(context: Context, post: Post) {
+        // Inflar layout personalizado
+        val dialogView = LayoutInflater.from(context)
+            .inflate(R.layout.dialog_eliminar_drafts, null)
+
+        // Crear AlertDialog con layout personalizado
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(context)
+            .setView(dialogView)
+            .setCancelable(false)
+            .create()
+
+        // Permitir cerrar tocando fuera
+        dialog.setCanceledOnTouchOutside(true)
+
+        // Fondo transparente
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        // Referencias a botones
+        val btnCancelar = dialogView.findViewById<View>(R.id.btnCancelar)
+        val btnEliminar = dialogView.findViewById<View>(R.id.btnEliminar)
+
+        btnCancelar.setOnClickListener {
+            dialog.dismiss() // cerrar al cancelar
+        }
+
+        btnEliminar.setOnClickListener {
+            dialog.dismiss() // cerrar al eliminar
+        }
+
+        dialog.show()
+    }
+
+    private fun showPublicarDialogPublicar(context: Context, post: Post) {
+        // Inflar layout personalizado
+        val dialogView = LayoutInflater.from(context)
+            .inflate(R.layout.dialog_publicar_drafts, null)
+
+        // Crear AlertDialog con layout personalizado
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(context)
+            .setView(dialogView)
+            .setCancelable(false)
+            .create()
+
+        // Permitir cerrar tocando fuera
+        dialog.setCanceledOnTouchOutside(true)
+
+        // Fondo transparente
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        // Referencias a botones
+        val btnCancelar = dialogView.findViewById<View>(R.id.btnCancelar)
+        val btnPublicar = dialogView.findViewById<View>(R.id.btnPublicar)
+
+        btnCancelar.setOnClickListener {
+            dialog.dismiss() // cerrar al cancelar
+        }
+
+        btnPublicar.setOnClickListener {
+            dialog.dismiss() // cerrar al publicar
+            onPublish?.invoke(post)
+        }
+
+        dialog.show()
+    }
+
 
 
     override fun getItemCount() = posts.size

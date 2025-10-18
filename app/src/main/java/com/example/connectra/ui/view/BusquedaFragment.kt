@@ -79,7 +79,8 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
                 findNavController().navigate(action)
             },
             onMenuOptionClick = null,
-            showMenu = false
+            showMenu = false,
+            showInteractions = true
         )
 
         binding.postsRecyclerView.layoutManager = LinearLayoutManager(requireContext())

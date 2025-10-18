@@ -66,7 +66,8 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
                 findNavController().navigate(R.id.action_feedFragment_to_detallePostFragment)
             },
             showMenu = false,
-            showFavorite = false
+            showFavorite = false,
+            showInteractions = true
         )
 
 
