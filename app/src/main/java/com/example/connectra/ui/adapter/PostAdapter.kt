@@ -25,7 +25,8 @@ class PostAdapter(
     private val showFavorite: Boolean = true,
     private val showInteractions: Boolean = true,
     private val showPublishOption: Boolean = false,
-    private val onPublish: ((Post) -> Unit)? = null
+    private val onPublish: ((Post) -> Unit)? = null,
+    private val onEditDraft: ((Post) -> Unit)? = null
 ) : RecyclerView.Adapter<PostAdapter.PostViewHolder>() {
 
     inner class PostViewHolder(val binding: ItemPostBinding) :
@@ -118,7 +119,7 @@ class PostAdapter(
                 btnEditar.setOnClickListener {
                     popupWindow.dismiss()
                     if (showPublishOption) {
-                        // Redirigir a editar borrador
+                        onEditDraft?.invoke(post)
                     } else {
                         onMenuOptionClick?.invoke(post, R.id.btnEditar)
                     }

@@ -66,12 +66,6 @@ class DraftsFragment : Fragment(R.layout.fragment_drafts) {
             },
             onMenuOptionClick = { post, itemId ->
                 when(itemId) {
-                    R.id.btnPublicar -> {
-                        (requireActivity() as MainActivity).openEditPostActivity()
-                    }
-                    R.id.btnEditar -> {
-                        (requireActivity() as MainActivity).openEditPostActivity()
-                    }
                     R.id.btnEliminar -> {
                         Toast.makeText(requireContext(), "Eliminar: ${post.titulo}", Toast.LENGTH_SHORT).show()
                     }
@@ -82,8 +76,10 @@ class DraftsFragment : Fragment(R.layout.fragment_drafts) {
             showInteractions = false,
             showPublishOption = true,
             onPublish = { post ->
-                // Redirigir a MyPostFragment
                 findNavController().navigate(R.id.myPostFragment)
+            },
+            onEditDraft = { post ->
+                (requireActivity() as MainActivity).openEditDraftActivity()
             }
         )
 

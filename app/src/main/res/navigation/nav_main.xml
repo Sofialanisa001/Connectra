@@ -126,5 +126,11 @@
             app:destination="@id/detallePostFragment" />
     </fragment>
 
+    <!-- EditDraftFragment -->
+    <fragment
+        android:id="@+id/editDraftFragment"
+        android:name="com.example.connectra.ui.view.EditDraftFragment"
+        android:label="Editar Draft"
+        tools:layout="@layout/fragment_edit_draft" />
 
 </navigation>
