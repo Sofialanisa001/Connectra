@@ -46,6 +46,11 @@
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 
+        <activity
+            android:name=".ui.view.EditPerfilActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustPan"/>
+
     </application>
 
 </manifest>

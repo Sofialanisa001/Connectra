@@ -1,9 +1,11 @@
 package com.example.connectra.ui.view
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.ui.setupWithNavController
@@ -23,14 +25,12 @@ class AccountFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         val bottomNav = view.findViewById<BottomNavigationView>(R.id.topNavigationMenu)
-        val navHostFragment =
-            childFragmentManager.findFragmentById(R.id.nav_perfil_host_fragment)
+        val navHostFragment = childFragmentManager.findFragmentById(R.id.nav_perfil_host_fragment)
         val navController = navHostFragment?.findNavController()
 
         navController?.let {
             bottomNav.setupWithNavController(it)
 
-            // Solo si recibimos startTab, seleccionamos la pestaña sin navegar
             arguments?.getString("startTab")?.let { tab ->
                 val menuItemId = when(tab) {
                     "myPost" -> R.id.myPostFragment
@@ -41,14 +41,18 @@ class AccountFragment : Fragment() {
                 bottomNav.selectedItemId = menuItemId
             }
         }
-    }
 
+        // 🔹 Botón editar perfil
+        val btnEditar = view.findViewById<ImageView>(R.id.btnEditar)
+        btnEditar.setOnClickListener {
+            val intent = Intent(requireContext(), EditPerfilActivity::class.java)
+            startActivity(intent)
+        }
+    }
 
     override fun onResume() {
         super.onResume()
-        // Limpiar startTab para no volver a seleccionar automáticamente
         arguments?.remove("startTab")
     }
-
 
 }
