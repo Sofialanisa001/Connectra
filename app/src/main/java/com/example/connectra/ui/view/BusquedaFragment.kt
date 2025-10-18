@@ -80,6 +80,7 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
             },
             onMenuOptionClick = null,
             showMenu = false,
+            showFavorite = false,
             showInteractions = true
         )
 
@@ -136,7 +137,8 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
                     findNavController().navigate(action)
                 },
                 onMenuOptionClick = null,
-                showMenu = false
+                showMenu = false,
+                showFavorite = false
             )
 
             binding.postsRecyclerView.adapter = adapter

@@ -6,15 +6,19 @@
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/image_logo_azul"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@mipmap/image_logo_azul_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Connectra">
+
+        <!-- Main Activity -->
         <activity
             android:name=".ui.view.MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
+
+        <!-- Auth Activity -->
         <activity
             android:name=".ui.view.AuthActivity"
             android:exported="true"
@@ -26,26 +30,31 @@
             </intent-filter>
         </activity>
 
+        <!-- Editar Post Activity -->
         <activity
             android:name=".ui.view.EditPostActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 
+        <!-- Busqueda Favoritos Activity -->
         <activity
             android:name=".ui.view.BusquedaFavoritosActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 
+        <!-- Detalle Post Activity -->
         <activity
             android:name=".ui.view.DetallePostActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 
+        <!-- Editar Borrador Activity -->
         <activity
             android:name=".ui.view.EditDraftActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 
+        <!-- Editar Perfil Activity -->
         <activity
             android:name=".ui.view.EditPerfilActivity"
             android:exported="true"

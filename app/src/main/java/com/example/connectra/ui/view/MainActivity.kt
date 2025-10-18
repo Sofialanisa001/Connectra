@@ -14,6 +14,7 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.example.connectra.R
 import com.example.connectra.databinding.ActivityMainBinding
+import androidx.appcompat.app.AppCompatDelegate
 
 class MainActivity : AppCompatActivity() {
 
@@ -82,6 +83,9 @@ class MainActivity : AppCompatActivity() {
                 "detallePost" -> navController.navigate(R.id.detallePostFragment)
             }
         }
+
+        // Forzar siempre modo claro
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
 
     }
 

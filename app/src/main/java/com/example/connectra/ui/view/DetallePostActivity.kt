@@ -2,10 +2,14 @@ package com.example.connectra.ui.view
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import com.example.connectra.R
 
 class DetallePostActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Forzar siempre modo claro
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_detalle_post)
 
@@ -14,5 +18,6 @@ class DetallePostActivity : AppCompatActivity() {
                 .replace(R.id.container_detalle_post, DetallePostFragment())
                 .commit()
         }
+
     }
 }

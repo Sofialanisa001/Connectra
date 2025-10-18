@@ -12,6 +12,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.connectra.R
 import kotlin.math.abs
+import androidx.appcompat.app.AppCompatDelegate
 
 
 class AuthActivity : AppCompatActivity() {
@@ -24,6 +25,9 @@ class AuthActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
+
+        // Forzar siempre modo claro
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
     }
 
     private var startX: Float = 0f
