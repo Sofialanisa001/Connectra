@@ -29,12 +29,10 @@ class EditPerfilFragment : Fragment() {
         val btnRegresar = view.findViewById<View>(R.id.btnRegresar)
         val btnGuardarDatos = view.findViewById<View>(R.id.btnGuardarDatos)
 
-        // Botón regresar → dialog salir
         btnRegresar.setOnClickListener {
             showSalirDialog()
         }
 
-        // Botón guardar → dialog guardar
         btnGuardarDatos.setOnClickListener {
             showGuardarDialog()
         }
@@ -62,7 +60,7 @@ class EditPerfilFragment : Fragment() {
                 val resultIntent = Intent()
                 resultIntent.putExtra("startTab", "myPost")
                 setResult(Activity.RESULT_OK, resultIntent)
-                finish() // cierra EditPerfilActivity y regresa al Activity que lo abrió
+                finish()
             }
         }
 
@@ -87,7 +85,6 @@ class EditPerfilFragment : Fragment() {
 
         btnGuardar.setOnClickListener {
             dialog.dismiss()
-            // Aquí podrías guardar los datos antes de cerrar
             (requireActivity() as EditPerfilActivity).apply {
                 val resultIntent = Intent()
                 resultIntent.putExtra("startTab", "myPost")

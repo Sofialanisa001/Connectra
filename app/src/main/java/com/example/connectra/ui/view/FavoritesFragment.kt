@@ -22,7 +22,7 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentFavoritesBinding.bind(view)
 
-        // Inicialmente ocultamos el filtro y overlay
+        // Se oculta el filtro y el overlay al cargar el fragmento
         binding.filterOptionsContainer.visibility = View.GONE
         binding.filterOverlay.visibility = View.GONE
         isFilterVisible = false
@@ -69,7 +69,6 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
         val adapter = PostAdapter(
             posts = samplePosts,
             onPostClick = { post ->
-                // Navegar al detalle del post usando el NavController del host principal
                 val mainNavController = requireActivity()
                     .supportFragmentManager
                     .findFragmentById(R.id.nav_host_fragment)
@@ -94,7 +93,7 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
             binding.postsRecyclerView.isEnabled = !isFilterVisible
         }
 
-        // Cerrar filtro si se toca fuera
+        // Cierra el filtro si se toca fuera
         binding.filterOverlay.setOnClickListener {
             hideFilter()
         }

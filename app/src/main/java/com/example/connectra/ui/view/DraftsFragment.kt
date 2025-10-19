@@ -28,7 +28,6 @@ class DraftsFragment : Fragment(R.layout.fragment_drafts) {
     }
 
     private fun setupRecyclerView() {
-        // Ejemplo de posts del usuario
         val myPosts = listOf(
             Post(
                 imagenPerfil = R.mipmap.image_avatar_1_round,
@@ -55,14 +54,7 @@ class DraftsFragment : Fragment(R.layout.fragment_drafts) {
         val adapter = PostAdapter(
             posts = myPosts,
             onPostClick = { post ->
-                // No hace nada, lo de abajo es lo que habia antes
 
-                // val mainNavController = requireActivity()
-                // .supportFragmentManager
-                // .findFragmentById(R.id.nav_host_fragment)
-                // ?.findNavController()
-
-                // mainNavController?.navigate(R.id.detallePostFragment)
             },
             onMenuOptionClick = { post, itemId ->
                 when(itemId) {

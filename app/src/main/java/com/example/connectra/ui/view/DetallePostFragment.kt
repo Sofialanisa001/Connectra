@@ -69,7 +69,7 @@ class DetallePostFragment : Fragment() {
             hora = "Ahora",
             texto = texto
         )
-        comentarios.add(0, nuevoComentario) // insertamos al inicio
+        comentarios.add(0, nuevoComentario) // Se inserta al inicio
         adapter.notifyItemInserted(0)
         binding.recyclerComentarios.scrollToPosition(0)
         binding.ComentarioPost.text.clear()

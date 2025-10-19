@@ -36,7 +36,7 @@ class BusquedaFavoritosFragment : Fragment(R.layout.fragment_busqueda_favoritos)
 
     private fun setupBackButton() {
         binding.btnBack.setOnClickListener {
-            requireActivity().finish() // cierra la actividad
+            requireActivity().finish()
         }
     }
 

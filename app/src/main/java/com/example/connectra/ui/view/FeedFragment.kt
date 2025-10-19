@@ -77,7 +77,6 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
     }
 
     private fun setupSearchNavigation() {
-        // Función para navegar a BusquedaFragment
         fun performSearch(query: String) {
             val trimmedQuery = query.trim()
             if (trimmedQuery.isNotEmpty()) {

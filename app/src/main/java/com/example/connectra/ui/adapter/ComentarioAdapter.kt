@@ -17,6 +17,7 @@ class ComentarioAdapter(
     private val nivel: Int = 0 // nivel de profundidad (0 = raíz)
 ) : RecyclerView.Adapter<ComentarioAdapter.ComentarioViewHolder>() {
 
+    // Contiene las referencias a los elementos visuales de un comentario
     inner class ComentarioViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val usuario: TextView = itemView.findViewById(R.id.UsuarioComentario)
         val fecha: TextView = itemView.findViewById(R.id.FechaComentario)
@@ -37,9 +38,9 @@ class ComentarioAdapter(
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_comentario, parent, false)
 
-        // Aplicamos sangría visual según el nivel del comentario
+        // Se aplica sangría visual según el nivel del comentario
         val params = view.layoutParams as ViewGroup.MarginLayoutParams
-        params.marginStart = nivel * 40 // 40dp por nivel
+        params.marginStart = nivel * 40
         view.layoutParams = params
 
         return ComentarioViewHolder(view)
@@ -53,14 +54,13 @@ class ComentarioAdapter(
         holder.hora.text = comentario.hora
         holder.texto.text = comentario.texto
 
-        // Mostrar botón "Ver respuestas" solo si existen
         if (comentario.respuestas.isNotEmpty()) {
             holder.layoutVerRespuestas.visibility = View.VISIBLE
         } else {
             holder.layoutVerRespuestas.visibility = View.GONE
         }
 
-        // Expandir / colapsar respuestas
+        // Expanden / colapsan respuestas
         holder.layoutVerRespuestas.setOnClickListener {
             val visible = holder.contenedorRespuestas.visibility == View.VISIBLE
             if (visible) {
@@ -75,7 +75,7 @@ class ComentarioAdapter(
             }
         }
 
-        // Mostrar input al presionar "Responder"
+        // Muestra input al presionar "Responder"
         holder.btnResponder.setOnClickListener {
             holder.layoutResponder.visibility = View.VISIBLE
             onResponderClick(comentario)

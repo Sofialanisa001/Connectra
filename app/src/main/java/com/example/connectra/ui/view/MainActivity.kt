@@ -20,7 +20,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
 
-    // 🚀 Launcher para abrir EditPostActivity y recibir resultado
+    // Launcher para abrir EditPostActivity y recibir el resultado
     private val editPostLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -50,13 +50,13 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // 🔹 Configurar NavController y BottomNavigation
+        // Configurar NavController y BottomNavigation
         val navHostFragment =
             supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val navController = navHostFragment.navController
         binding.bottomNavigationMenu.setupWithNavController(navController)
 
-        // 🔹 Ocultar BottomNav en fragments específicos
+        // Ocultar BottomNav en fragments específicos
         navController.addOnDestinationChangedListener { _, destination, _ ->
             binding.bottomNavigationMenu.visibility = when(destination.id) {
                 R.id.createPostFragment, R.id.detallePostFragment -> View.GONE
@@ -64,7 +64,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // 🔹 Ajustar márgenes por notch/barra de estado
+        // Ajustar márgenes por notch/barra de estado
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.updatePadding(left = insets.left, right = insets.right)
@@ -73,7 +73,7 @@ class MainActivity : AppCompatActivity() {
             windowInsets
         }
 
-        // 🔹 Si la actividad se abrió con un parámetro de redirección
+        // Si la actividad se abrió con un parámetro de redirección
         intent.getStringExtra("startTab")?.let { startTab ->
             val navController = (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment).navController
             when (startTab) {
@@ -89,7 +89,7 @@ class MainActivity : AppCompatActivity() {
 
     }
 
-    // 🔹 Función pública para abrir EditPostActivity desde cualquier fragmento
+    // Función pública para abrir EditPostActivity desde cualquier fragmento
     fun openEditPostActivity() {
         val intent = Intent(this, EditPostActivity::class.java)
         editPostLauncher.launch(intent)

@@ -27,7 +27,6 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
     }
 
     private fun setupRecyclerView() {
-        // Ejemplo de posts del usuario
         val myPosts = listOf(
             Post(
                 imagenPerfil = R.mipmap.image_avatar_1_round,
@@ -54,7 +53,6 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
         val adapter = PostAdapter(
             posts = myPosts,
             onPostClick = { post ->
-                // Navegar hacia el fragmento detalle usando el NavController del host principal
                 val mainNavController = requireActivity()
                     .supportFragmentManager
                     .findFragmentById(R.id.nav_host_fragment)

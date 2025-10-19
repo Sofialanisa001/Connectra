@@ -108,9 +108,9 @@ class EditPostFragment : Fragment() {
             dialog.dismiss()
             (requireActivity() as EditPostActivity).apply {
                 val resultIntent = Intent()
-                resultIntent.putExtra("startTab", "drafts") // o "myPost"
+                resultIntent.putExtra("startTab", "drafts")
                 setResult(Activity.RESULT_OK, resultIntent)
-                finish() // cierra EditPostActivity
+                finish()
             }
         }
 
@@ -122,7 +122,7 @@ class EditPostFragment : Fragment() {
                 val resultIntent = Intent()
                 resultIntent.putExtra("startTab", "myPost")
                 setResult(Activity.RESULT_OK, resultIntent)
-                finish() // cierra EditPostActivity y regresa al MainActivity original
+                finish()
             }
         }
 
@@ -149,9 +149,9 @@ class EditPostFragment : Fragment() {
             dialog.dismiss()
             (requireActivity() as EditPostActivity).apply {
                 val resultIntent = Intent()
-                resultIntent.putExtra("startTab", "drafts") // o "myPost"
+                resultIntent.putExtra("startTab", "drafts")
                 setResult(Activity.RESULT_OK, resultIntent)
-                finish() // cierra EditPostActivity
+                finish()
             }
         }
 

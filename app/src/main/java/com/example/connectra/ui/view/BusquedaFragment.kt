@@ -91,7 +91,7 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
 
 
     private fun setupSearch() {
-        // Botón de búsqueda del teclado (actionSearch)
+        // Botón de búsqueda del teclado
         binding.searchInput.setOnEditorActionListener { v: TextView, actionId: Int, event: KeyEvent? ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 performSearch(v.text.toString())
@@ -119,7 +119,7 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
             return
         }
 
-        // Mostrar spinner y ocultar posts
+        // Muestra el circulo de carga y oculta los posts
         binding.loadingSpinner.visibility = View.VISIBLE
         binding.postsRecyclerView.visibility = View.INVISIBLE
 

@@ -42,7 +42,6 @@ class AccountFragment : Fragment() {
             }
         }
 
-        // 🔹 Botón editar perfil
         val btnEditar = view.findViewById<ImageView>(R.id.btnEditar)
         btnEditar.setOnClickListener {
             val intent = Intent(requireContext(), EditPerfilActivity::class.java)

@@ -108,7 +108,7 @@ class EditDraftFragment : Fragment() {
                 val resultIntent = Intent()
                 resultIntent.putExtra("startTab", "drafts")
                 setResult(Activity.RESULT_OK, resultIntent)
-                finish() // cierra EditDraftActivity
+                finish()
             }
 
         }
@@ -121,7 +121,7 @@ class EditDraftFragment : Fragment() {
                 val resultIntent = Intent()
                 resultIntent.putExtra("startTab", "drafts")
                 setResult(Activity.RESULT_OK, resultIntent)
-                finish() // cierra EditDraftActivity
+                finish()
             }
 
         }
@@ -151,7 +151,7 @@ class EditDraftFragment : Fragment() {
                 val resultIntent = Intent()
                 resultIntent.putExtra("startTab", "drafts")
                 setResult(Activity.RESULT_OK, resultIntent)
-                finish() // cierra EditDraftActivity
+                finish()
             }
         }
 

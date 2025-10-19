@@ -28,12 +28,12 @@ class FotoCreatePostAdapter(
         val (fotoRes, descripcion) = fotos[position]
         holder.imageFoto.setImageResource(fotoRes)
 
-        // Asignar la descripción si no es null
+        // Asigna la descripción si no es null
         holder.inputDescripcionFoto.setText(descripcion ?: "")
 
-        // Acción al eliminar (puedes implementar lógica aquí)
+        // Acción al eliminar
         holder.btnEliminar.setOnClickListener {
-            // Por ahora no hace nada
+
         }
     }
 

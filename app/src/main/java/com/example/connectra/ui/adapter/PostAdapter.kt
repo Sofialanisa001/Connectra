@@ -19,14 +19,14 @@ import android.widget.LinearLayout
 
 class PostAdapter(
     private val posts: List<Post>,
-    private val onPostClick: (Post) -> Unit,
-    private val onMenuOptionClick: ((Post, Int) -> Unit)? = null,
-    private val showMenu: Boolean = true,
-    private val showFavorite: Boolean = true,
-    private val showInteractions: Boolean = true,
-    private val showPublishOption: Boolean = false,
-    private val onPublish: ((Post) -> Unit)? = null,
-    private val onEditDraft: ((Post) -> Unit)? = null
+    private val onPostClick: (Post) -> Unit,  // Callback al hacer click en una publicación
+    private val onMenuOptionClick: ((Post, Int) -> Unit)? = null, // Callback para opciones del menú (3 puntos)
+    private val showMenu: Boolean = true, // Menú de opciones
+    private val showFavorite: Boolean = true, // Icono de favorito
+    private val showInteractions: Boolean = true, // Contenedor interacciones
+    private val showPublishOption: Boolean = false, // Opcion Publicar en 3 puntitos
+    private val onPublish: ((Post) -> Unit)? = null, // Callback para acción de publicar
+    private val onEditDraft: ((Post) -> Unit)? = null // Callback para editar borradores
 ) : RecyclerView.Adapter<PostAdapter.PostViewHolder>() {
 
     inner class PostViewHolder(val binding: ItemPostBinding) :
@@ -37,6 +37,7 @@ class PostAdapter(
         return PostViewHolder(binding)
     }
 
+    // Vincula los datos de un Post a la vista
     override fun onBindViewHolder(holder: PostViewHolder, position: Int) {
         val post = posts[position]
         val binding = holder.binding
@@ -58,7 +59,7 @@ class PostAdapter(
         binding.numeroDislike.text = post.dislikes
         binding.numeroComentarios.text = post.comentarios
 
-        // Click en todo el post
+        // Click general sobre toda la publicacion
         binding.root.setOnClickListener { onPostClick(post) }
 
         // Menú personalizado de 3 puntos
@@ -77,7 +78,7 @@ class PostAdapter(
                     view.context.resources.displayMetrics
                 ).toInt()
 
-                // Crear PopupWindow
+                // Crear la ventana
                 val popupWindow = PopupWindow(
                     popupView,
                     widthInPx,
@@ -90,9 +91,9 @@ class PostAdapter(
                     ContextCompat.getDrawable(view.context, R.drawable.background_menu_options)
                 )
                 popupWindow.isOutsideTouchable = true
-                popupWindow.elevation = 8f // sombra sutil
+                popupWindow.elevation = 8f
 
-                // Medir y alinear con el botón de los 3 puntos
+                // Posicion de la ventana
                 popupView.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
                 val offsetX = -popupView.measuredWidth + view.width - 0 // ajusta si lo quieres más adentro
                 val offsetY = 0
@@ -140,10 +141,10 @@ class PostAdapter(
             binding.btnOpciones.visibility = View.GONE
         }
 
-        // Mostrar u ocultar el icono de favorito
+        // Visibilidad del icono de favorito
         binding.iconoFavorito.visibility = if (showFavorite) View.VISIBLE else View.GONE
 
-        // Contenedor de interacciones (likes, dislikes, comentarios)
+        // Visibilidad del contenedor de interacciones
         binding.root.findViewById<View>(R.id.interactionsContainer)?.visibility =
             if (showInteractions) View.VISIBLE else View.GONE
 
@@ -151,17 +152,15 @@ class PostAdapter(
     }
 
     private fun showEliminarDialog(context: Context) {
-        // Inflar layout personalizado
         val dialogView = LayoutInflater.from(context)
             .inflate(R.layout.dialog_eliminar_my_post, null)
 
-        // Crear AlertDialog con layout personalizado
         val dialog = androidx.appcompat.app.AlertDialog.Builder(context)
             .setView(dialogView)
             .setCancelable(false)
             .create()
 
-        // Permitir cerrar tocando fuera
+        // Permite cerrar tocando fuera
         dialog.setCanceledOnTouchOutside(true)
 
         // Fondo transparente
@@ -183,17 +182,16 @@ class PostAdapter(
     }
 
     private fun showEliminarDialogPublicar(context: Context, post: Post) {
-        // Inflar layout personalizado
+
         val dialogView = LayoutInflater.from(context)
             .inflate(R.layout.dialog_eliminar_drafts, null)
 
-        // Crear AlertDialog con layout personalizado
         val dialog = androidx.appcompat.app.AlertDialog.Builder(context)
             .setView(dialogView)
             .setCancelable(false)
             .create()
 
-        // Permitir cerrar tocando fuera
+        // Permite cerrar tocando fuera
         dialog.setCanceledOnTouchOutside(true)
 
         // Fondo transparente
@@ -215,17 +213,16 @@ class PostAdapter(
     }
 
     private fun showPublicarDialogPublicar(context: Context, post: Post) {
-        // Inflar layout personalizado
+
         val dialogView = LayoutInflater.from(context)
             .inflate(R.layout.dialog_publicar_drafts, null)
 
-        // Crear AlertDialog con layout personalizado
         val dialog = androidx.appcompat.app.AlertDialog.Builder(context)
             .setView(dialogView)
             .setCancelable(false)
             .create()
 
-        // Permitir cerrar tocando fuera
+        // Permite cerrar tocando fuera
         dialog.setCanceledOnTouchOutside(true)
 
         // Fondo transparente
@@ -236,11 +233,11 @@ class PostAdapter(
         val btnPublicar = dialogView.findViewById<View>(R.id.btnPublicar)
 
         btnCancelar.setOnClickListener {
-            dialog.dismiss() // cerrar al cancelar
+            dialog.dismiss()
         }
 
         btnPublicar.setOnClickListener {
-            dialog.dismiss() // cerrar al publicar
+            dialog.dismiss()
             onPublish?.invoke(post)
         }
 
@@ -248,6 +245,6 @@ class PostAdapter(
     }
 
 
-
+    // Devuelve el número total de publicaciones
     override fun getItemCount() = posts.size
 }

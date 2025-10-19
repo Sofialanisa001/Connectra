@@ -14,7 +14,7 @@ class EditPostActivity : AppCompatActivity() {
 
         super.onCreate(savedInstanceState)
 
-        // Hace que el contenido respete los bordes del sistema (reloj, notch, barra de navegación)
+        // Hace que el contenido respete los bordes del sistema (reloj,barra de navegación)
         WindowCompat.setDecorFitsSystemWindows(window, true)
 
         setContentView(R.layout.activity_edit_post)

@@ -33,23 +33,19 @@ class AuthActivity : AppCompatActivity() {
     private var startX: Float = 0f
     private var startY: Float = 0f
 
-    // in pixels. if the finger moves more than 20px, it's a movement
     private val CLICK_ACTION_THRESHOLD = 20
 
     override fun dispatchTouchEvent(event: MotionEvent?): Boolean {
         if (event != null) {
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    // save the coordinates when the user touches the screen
                     startX = event.x
                     startY = event.y
                 }
                 MotionEvent.ACTION_UP -> {
-                    // when the user lifts the finger, check if it's a click or a movement
                     val endX = event.x
                     val endY = event.y
 
-                    // if the distance is less than 20px, it's a click
                     if (isAClick(startX, endX, startY, endY)) {
                         val v = currentFocus
                         if (v is EditText) {
