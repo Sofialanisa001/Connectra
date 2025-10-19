@@ -49,7 +49,7 @@
             android:name="query"
             app:argType="string" />
 
-        <!-- ACCIÓN HACIA DETALLEPOST -->
+        <!-- Acción para ir al detalle del post -->
         <action
             android:id="@+id/action_busquedaFragment_to_detallePostFragment"
             app:destination="@id/detallePostFragment" />

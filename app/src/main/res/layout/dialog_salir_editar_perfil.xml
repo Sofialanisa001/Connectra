@@ -57,7 +57,7 @@
                 android:textSize="18sp" />
         </LinearLayout>
 
-        <!-- Botón Eliminar -->
+        <!-- Botón Salir -->
         <LinearLayout
             android:id="@+id/btnSalir"
             android:layout_width="0dp"

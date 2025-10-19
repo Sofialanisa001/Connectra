@@ -52,8 +52,7 @@
                 android:layout_marginBottom="-110dp"
                 />
 
-            <!--   -->
-
+            <!-- Logo -->
             <ImageView
                 android:id="@+id/logo"
                 android:layout_width="80dp"
@@ -122,6 +121,7 @@
                 app:layout_constraintBottom_toBottomOf="parent"
                 >
 
+                <!-- Foto -->
                 <de.hdodenhof.circleimageview.CircleImageView
                     android:id="@+id/account_image"
                     android:layout_width="100dp"
@@ -132,6 +132,7 @@
                     app:layout_constraintStart_toStartOf="@+id/register_card"
                     app:layout_constraintTop_toTopOf="@+id/register_card" />
 
+                <!-- Boton cargar foto -->
                 <Button
                     android:id="@+id/upload_photo_button"
                     style="@style/StandardButtonPrimary"

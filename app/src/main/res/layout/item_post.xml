@@ -23,6 +23,7 @@
             android:gravity="center_vertical"
             android:layout_marginBottom="10dp">
 
+            <!-- Foto -->
             <ImageView
                 android:id="@+id/FotoUsuario"
                 android:layout_width="40dp"
@@ -33,7 +34,7 @@
                 android:background="@drawable/background_circle"
                 android:clipToOutline="true"/>
 
-
+            <!-- Usuario -->
             <TextView
                 android:id="@+id/Usuario"
                 android:layout_width="wrap_content"
@@ -50,6 +51,7 @@
                 android:layout_marginEnd="8dp"
                 android:background="@drawable/ic_circle_dot" />
 
+            <!-- Fecha -->
             <TextView
                 android:id="@+id/Fecha"
                 android:layout_width="wrap_content"
@@ -102,7 +104,7 @@
             android:paddingBottom="4dp"
             android:gravity="center_vertical">
 
-            <!-- Likes, Dislike y Comentarios dentro de un LinearLayout horizontal -->
+            <!-- Contenedor botones -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

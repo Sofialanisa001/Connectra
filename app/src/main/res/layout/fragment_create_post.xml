@@ -45,6 +45,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             android:paddingStart="12dp"/>
 
+        <!-- Boton Publicar -->
         <Button
             android:id="@+id/btnPublicar"
             android:layout_width="wrap_content"
@@ -112,6 +113,7 @@
 
             </LinearLayout>
 
+            <!-- Separador -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"

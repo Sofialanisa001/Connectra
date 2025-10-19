@@ -67,7 +67,7 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <!--  Icono de filtro alineado a la derecha del contenedor -->
+        <!--  Icono de filtro -->
         <ImageView
             android:id="@+id/filter_icon"
             android:layout_width="60dp"
@@ -106,7 +106,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         tools:listitem="@layout/item_post" />
 
-    <!-- CONTENEDOR DE OPCIONES DE FILTRO -->
+    <!-- Contenedor de opciones de filtro -->
     <LinearLayout
         android:id="@+id/filter_options_container"
         android:layout_width="match_parent"
@@ -143,6 +143,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
+                <!-- Fecha -->
                 <RadioButton
                     android:id="@+id/filter_by_date"
                     android:layout_width="wrap_content"
@@ -155,6 +156,7 @@
                     android:paddingLeft="10dp"
                     android:layout_marginLeft="16dp"/>
 
+                <!-- Titulo -->
                 <RadioButton
                     android:id="@+id/filter_by_title"
                     android:layout_width="wrap_content"
@@ -166,6 +168,7 @@
                     android:paddingLeft="10dp"
                     android:layout_marginLeft="16dp"/>
 
+                <!-- Usuario -->
                 <RadioButton
                     android:id="@+id/filter_by_user"
                     android:layout_width="wrap_content"
@@ -177,6 +180,7 @@
                     android:paddingLeft="10dp"
                     android:layout_marginLeft="16dp"/>
 
+                <!-- Input Usuario -->
                 <EditText
                     android:id="@+id/filter_user_input"
                     android:layout_width="match_parent"
@@ -196,7 +200,7 @@
 
         </LinearLayout>
 
-        <!-- Orden -->
+        <!-- Direccion -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -214,6 +218,7 @@
             android:orientation="horizontal"
             android:gravity="center_horizontal">
 
+            <!-- Ascendente -->
             <RadioButton
                 android:id="@+id/order_asc"
                 android:layout_width="wrap_content"
@@ -229,6 +234,7 @@
                 android:paddingVertical="6dp"
                 android:textSize="16sp"/>
 
+            <!-- Descendiente -->
             <RadioButton
                 android:id="@+id/order_desc"
                 android:layout_width="wrap_content"
@@ -260,6 +266,7 @@
 
     </LinearLayout>
 
+    <!-- Overlay para opciones filtro -->
     <View
         android:id="@+id/filter_overlay"
         android:layout_width="0dp"

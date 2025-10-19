@@ -1,9 +1,11 @@
+<!-- Contenedor pantalla celular -->
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:fitsSystemWindows="true"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- Contenedor fragmento Busqueda de favoritos -->
     <FrameLayout
         android:id="@+id/busquedaFavoritosContainer"
         android:layout_width="match_parent"

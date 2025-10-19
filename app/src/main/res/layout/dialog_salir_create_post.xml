@@ -27,7 +27,7 @@
         android:textColor="@color/text"
         android:layout_marginBottom="12dp" />
 
-    <!-- Boton guardar -->
+    <!-- Boton guardar borrador -->
     <LinearLayout
         android:id="@+id/btnGuardarBorrador"
         android:layout_width="match_parent"
@@ -53,7 +53,7 @@
             android:layout_marginStart="12dp" />
     </LinearLayout>
 
-    <!-- Boton borrar -->
+    <!-- Boton descartar -->
     <LinearLayout
         android:id="@+id/btnDescartar"
         android:layout_width="match_parent"

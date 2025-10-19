@@ -57,7 +57,7 @@
                 android:textSize="18sp" />
         </LinearLayout>
 
-        <!-- Botón Publicar -->
+        <!-- Botón Guardar -->
         <LinearLayout
             android:id="@+id/btnGuardar"
             android:layout_width="0dp"

@@ -42,6 +42,7 @@
                 app:layout_constraintTop_toTopOf="parent"
                 android:layout_marginBottom="-110dp" />
 
+            <!-- Logo -->
             <ImageView
                 android:id="@+id/logo"
                 android:layout_width="80dp"
@@ -53,6 +54,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
+            <!-- Nombre app -->
             <TextView
                 android:id="@+id/app_name"
                 android:layout_marginTop="10dp"
@@ -67,6 +69,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/logo"/>
 
+            <!-- Texto -->
             <TextView
                 android:id="@+id/welcome"
                 android:layout_width="wrap_content"
@@ -80,6 +83,7 @@
                 app:layout_constraintTop_toBottomOf="@id/app_name"
                 android:textSize="32sp"/>
 
+            <!-- Descripcion -->
             <TextView
                 android:id="@+id/start_now_label"
                 android:layout_width="wrap_content"
@@ -92,6 +96,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/welcome"/>
 
+            <!-- Contenedor form -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/login_card"
                 android:layout_width="0dp"
@@ -110,7 +115,6 @@
                 >
 
                 <!-- EMAIL -->
-
                 <TextView
                     style="@style/FormLabel"
                     android:id="@+id/email_label"
@@ -142,7 +146,6 @@
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- PASSWORD -->
-
                 <TextView
                     style="@style/FormLabel"
                     android:id="@+id/password_label"
@@ -174,7 +177,7 @@
                 </com.google.android.material.textfield.TextInputLayout>
 
 
-                <!-- REGISTER -->
+                <!-- BOTON LOGIN -->
                 <Button
                     style="@style/StandardButtonPrimary"
                     android:id="@+id/login_button"
@@ -183,6 +186,7 @@
                     app:layout_constraintTop_toBottomOf="@id/password_layout"
                     />
 
+                <!-- Contenedor Register -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -220,6 +224,7 @@
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
+
         </androidx.constraintlayout.widget.ConstraintLayout>
 
 

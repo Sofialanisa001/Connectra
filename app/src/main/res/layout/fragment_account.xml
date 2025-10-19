@@ -60,7 +60,7 @@
             app:layout_constraintBottom_toBottomOf="parent"/>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- Navegación superior fija debajo del header -->
+    <!-- Navegación account -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/topNavigationMenu"
         android:layout_width="0dp"
@@ -87,7 +87,7 @@
         app:menu="@menu/top_nav"
         android:outlineProvider="none"/>
 
-    <!-- Separador debajo de la navegación superior -->
+    <!-- Separador -->
     <View
         android:id="@+id/separador"
         android:layout_width="0dp"
@@ -97,7 +97,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- FragmentContainer para cargar sub-fragments (MyPosts, Favorites, Drafts) -->
+    <!-- Contenedor sub-fragmentos -->
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/nav_perfil_host_fragment"
         android:name="androidx.navigation.fragment.NavHostFragment"

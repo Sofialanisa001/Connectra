@@ -8,7 +8,7 @@
     android:layout_height="match_parent"
     tools:context=".ui.view.EditPerfilFragment">
 
-    <!-- HEADER -->
+    <!-- Header -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/header_container"
         android:layout_width="match_parent"
@@ -58,7 +58,7 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- SCROLL VIEW -->
+    <!-- Scrollable area -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll_container"
         android:layout_width="0dp"
@@ -69,7 +69,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- CONTENIDO -->
+        <!-- Contenedor -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/register_card"
             android:layout_width="match_parent"
@@ -116,8 +116,6 @@
                 app:layout_constraintTop_toBottomOf="@id/account_image"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"/>
-
-            <!-- ===== CAMPOS ===== -->
 
             <!-- NOMBRE -->
             <TextView
