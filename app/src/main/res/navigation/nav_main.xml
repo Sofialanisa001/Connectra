@@ -8,7 +8,7 @@
     <!-- Fragmento principal: fragment_feed -->
     <fragment
         android:id="@+id/feedFragment"
-        android:name="com.example.connectra.ui.view.FeedFragment"
+        android:name="com.example.connectra.ui.feed.FeedFragment"
         android:label="fragment_feed"
         tools:layout="@layout/fragment_feed">
 
@@ -41,7 +41,7 @@
     <!-- fragment_busqueda -->
     <fragment
         android:id="@+id/busquedaFragment"
-        android:name="com.example.connectra.ui.view.BusquedaFragment"
+        android:name="com.example.connectra.ui.feed.BusquedaFragment"
         android:label="fragment_busqueda"
         tools:layout="@layout/fragment_busqueda">
 
@@ -59,7 +59,7 @@
     <!-- fragment_detalle_post -->
     <fragment
         android:id="@+id/detallePostFragment"
-        android:name="com.example.connectra.ui.view.DetallePostFragment"
+        android:name="com.example.connectra.ui.post_detail.DetallePostFragment"
         android:label="fragment_detalle_post"
         tools:layout="@layout/fragment_detalle_post">
 
@@ -72,7 +72,7 @@
     <!-- fragment_create_post -->
     <fragment
         android:id="@+id/createPostFragment"
-        android:name="com.example.connectra.ui.view.CreatePostFragment"
+        android:name="com.example.connectra.ui.post_create.CreatePostFragment"
         android:label="fragment_create_post"
         tools:layout="@layout/fragment_create_post">
         <action
@@ -86,7 +86,7 @@
     <!-- fragment_account -->
     <fragment
         android:id="@+id/accountFragment"
-        android:name="com.example.connectra.ui.view.AccountFragment"
+        android:name="com.example.connectra.ui.account.AccountFragment"
         android:label="fragment_account"
         tools:layout="@layout/fragment_account">
 
@@ -106,14 +106,14 @@
     <!-- EditPostFragment -->
     <fragment
         android:id="@+id/editPostFragment"
-        android:name="com.example.connectra.ui.view.EditPostFragment"
+        android:name="com.example.connectra.ui.account.posts.EditPostFragment"
         android:label="Editar Post"
         tools:layout="@layout/fragment_edit_post" />
 
     <!-- BusquedaFavoritos -->
     <fragment
         android:id="@+id/busquedaFavoritosFragment"
-        android:name="com.example.connectra.ui.view.BusquedaFavoritosFragment"
+        android:name="com.example.connectra.ui.account.favorite.BusquedaFavoritosFragment"
         android:label="fragment_busqueda_favoritos"
         tools:layout="@layout/fragment_busqueda_favoritos">
 
@@ -129,7 +129,7 @@
     <!-- EditDraftFragment -->
     <fragment
         android:id="@+id/editDraftFragment"
-        android:name="com.example.connectra.ui.view.EditDraftFragment"
+        android:name="com.example.connectra.ui.account.drafts.EditDraftFragment"
         android:label="Editar Draft"
         tools:layout="@layout/fragment_edit_draft" />
 

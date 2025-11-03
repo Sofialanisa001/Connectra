@@ -6,7 +6,7 @@
     android:id="@+id/accountFragment"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".ui.view.AccountFragment">
+    tools:context=".ui.account.AccountFragment">
 
     <!-- Header Cuenta -->
     <androidx.constraintlayout.widget.ConstraintLayout

@@ -14,13 +14,13 @@
 
         <!-- Main Activity -->
         <activity
-            android:name=".ui.view.MainActivity"
+            android:name=".ui.main.MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 
         <!-- Auth Activity -->
         <activity
-            android:name=".ui.view.AuthActivity"
+            android:name=".ui.auth.AuthActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan">
             <intent-filter>
@@ -32,31 +32,31 @@
 
         <!-- Editar Post Activity -->
         <activity
-            android:name=".ui.view.EditPostActivity"
+            android:name=".ui.account.posts.EditPostActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 
         <!-- Busqueda Favoritos Activity -->
         <activity
-            android:name=".ui.view.BusquedaFavoritosActivity"
+            android:name=".ui.account.favorite.BusquedaFavoritosActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 
         <!-- Detalle Post Activity -->
         <activity
-            android:name=".ui.view.DetallePostActivity"
+            android:name=".ui.post_detail.DetallePostActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 
         <!-- Editar Borrador Activity -->
         <activity
-            android:name=".ui.view.EditDraftActivity"
+            android:name=".ui.account.drafts.EditDraftActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 
         <!-- Editar Perfil Activity -->
         <activity
-            android:name=".ui.view.EditPerfilActivity"
+            android:name=".ui.account.profile.EditPerfilActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 

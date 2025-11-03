@@ -8,7 +8,7 @@
     <!-- Mis publicaciones -->
     <fragment
         android:id="@+id/myPostFragment"
-        android:name="com.example.connectra.ui.view.MyPostFragment"
+        android:name="com.example.connectra.ui.account.posts.MyPostFragment"
         android:label="Mis publicaciones"
         tools:layout="@layout/fragment_my_posts">
 
@@ -26,28 +26,28 @@
     <!-- Editar post -->
     <fragment
         android:id="@+id/editPostFragment"
-        android:name="com.example.connectra.ui.view.EditPostFragment"
+        android:name="com.example.connectra.ui.account.posts.EditPostFragment"
         android:label="Editar Post"
         tools:layout="@layout/fragment_edit_post" />
 
     <!-- Favoritos -->
     <fragment
         android:id="@+id/favoritesFragment"
-        android:name="com.example.connectra.ui.view.FavoritesFragment"
+        android:name="com.example.connectra.ui.account.favorite.FavoritesFragment"
         android:label="Favoritos"
         tools:layout="@layout/fragment_favorites" />
 
     <!-- Borradores -->
     <fragment
         android:id="@+id/draftsFragment"
-        android:name="com.example.connectra.ui.view.DraftsFragment"
+        android:name="com.example.connectra.ui.account.drafts.DraftsFragment"
         android:label="Borradores"
         tools:layout="@layout/fragment_drafts" />
 
     <!-- Detalle del post -->
     <fragment
         android:id="@+id/fragment_detalle_post"
-        android:name="com.example.connectra.ui.view.DetallePostFragment"
+        android:name="com.example.connectra.ui.post_detail.DetallePostFragment"
         android:label="Detalle del Post"
         tools:layout="@layout/fragment_detalle_post" />
 
