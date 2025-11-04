@@ -163,6 +163,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/password_label"
                     app:endIconMode="password_toggle"
+                    app:endIconDrawable="@drawable/selector_password_eye"
                     android:textColorHint="@color/gray"
 
                     >

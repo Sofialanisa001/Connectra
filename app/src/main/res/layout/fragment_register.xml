@@ -138,13 +138,30 @@
                     style="@style/StandardButtonPrimary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="-5dp"
+                    android:layout_marginTop="-3dp"
                     android:paddingStart="50dp"
                     android:paddingEnd="50dp"
                     android:text="@string/upload_photo"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/account_image" />
+
+                <!-- Error foto -->
+                <TextView
+                    android:id="@+id/photo_error_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/red"
+                    android:textSize="14sp"
+                    android:fontFamily="@font/inter_regular"
+                    android:visibility="gone"
+                    android:text="Debes seleccionar una imagen"
+                    app:layout_constraintTop_toBottomOf="@id/upload_photo_button"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintBottom_toTopOf="@id/email_label"
+                    android:layout_marginTop="4dp" />
+
 
                 <!-- CORREO -->
 
@@ -153,7 +170,7 @@
                     style="@style/FormLabel"
                     android:text="@string/email_label"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/upload_photo_button" />
+                    app:layout_constraintTop_toBottomOf="@id/photo_error_text" />
 
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -193,6 +210,7 @@
                     android:hint="@string/hint_password"
                     android:textColorHint="@color/gray"
                     app:endIconMode="password_toggle"
+                    app:endIconDrawable="@drawable/selector_password_eye"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/password_label">
 
@@ -222,6 +240,7 @@
                     android:hint="@string/confirm_password_hint"
                     android:textColorHint="@color/gray"
                     app:endIconMode="password_toggle"
+                    app:endIconDrawable="@drawable/selector_password_eye"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/confirm_password_label">
 
@@ -342,7 +361,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/inter_regular"
-                        android:inputType="textCapWords"
+                        android:inputType="text"
                         android:textColor="@color/text" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -398,7 +417,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/inter_regular"
-                        android:inputType="phone"
+                        android:inputType="textPostalAddress"
                         android:textColor="@color/text" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -411,12 +430,29 @@
                     app:layout_constraintTop_toBottomOf="@id/address_layout"
                     />
 
+                <!-- ERROR GENERAL -->
+                <TextView
+                    android:id="@+id/general_error_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="@font/inter_regular"
+                    android:gravity="center"
+                    android:textColor="@color/red"
+                    android:textSize="14sp"
+                    android:visibility="gone"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/register_button"
+                    tools:text="Error al registrar el usuario"
+                    tools:visibility="visible" />
+
                 <!-- ACCOUNT -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/login_prompt_layout"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    app:layout_constraintTop_toBottomOf="@+id/register_button"
+                    app:layout_constraintTop_toBottomOf="@+id/general_error_text"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     android:layout_marginBottom="32dp"
