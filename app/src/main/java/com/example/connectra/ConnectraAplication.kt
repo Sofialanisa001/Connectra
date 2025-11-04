@@ -10,4 +10,11 @@ class ConnectraApplication : Application() {
 
     // Crea la instancia del repositorio, pasandole el DAO
     val userRepository by lazy { UsuarioRepository(database.userDao()) }
+
+    override fun onCreate() {
+        super.onCreate()
+
+        // Fuerza la inicialización de la base de datos al arrancar la app
+        database.userDao()
+    }
 }

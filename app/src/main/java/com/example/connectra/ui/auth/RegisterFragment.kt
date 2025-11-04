@@ -20,6 +20,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.net.Uri
 import android.graphics.BitmapFactory
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import android.widget.ImageButton
 
 class RegisterFragment : Fragment(R.layout.fragment_register) {
 
@@ -61,8 +63,7 @@ class RegisterFragment : Fragment(R.layout.fragment_register) {
                 // Registro exitoso
                 is RegistrationResult.Success -> {
                     binding.generalErrorText.visibility = View.GONE
-                    Toast.makeText(context, "¡Registro exitoso!", Toast.LENGTH_SHORT).show()
-                    view.findNavController().navigate(R.id.action_registerFragment_to_loginFragment)
+                    showSuccessDialog()
                 }
                 // Registro fallo
                 is RegistrationResult.Error -> {
@@ -256,6 +257,34 @@ class RegisterFragment : Fragment(R.layout.fragment_register) {
             (maxSize * ratio).toInt() to maxSize
         }
         return Bitmap.createScaledBitmap(bitmap, newWidth, newHeight, true)
+    }
+
+    // Muestra el dialogo del exito de registro
+    private fun showSuccessDialog() {
+        // Crea el dialogo
+        val dialogView = layoutInflater.inflate(R.layout.dialog_registro_exitoso, null)
+        val closeButton = dialogView.findViewById<ImageButton>(R.id.close_button)
+
+        // Crea el AlertDialog usando la vista
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setView(dialogView)
+            .setCancelable(true) // Permite cerrar tocando fuera del dialogo
+            .create()
+
+        // Respeta el background
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        // Navegacion
+        dialog.setOnDismissListener {
+            view?.findNavController()?.navigate(R.id.action_registerFragment_to_loginFragment)
+        }
+
+        // Boton X
+        closeButton.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.show()
     }
 
     override fun onDestroyView() {

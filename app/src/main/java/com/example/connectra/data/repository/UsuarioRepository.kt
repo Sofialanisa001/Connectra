@@ -17,6 +17,18 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
         userDao.insertUsuario(usuarioConPassHasheada)
     }
 
+    // Busca un usuario con email y contrasena
+    suspend fun findUserByCredentials(email: String, passwordPlana: String): Usuario? {
+        // Hashea la contraseña que el usuario escribio
+        val hashedPassword = hashPassword(passwordPlana)
+        return userDao.findUsuarioByCredentials(email, hashedPassword)
+    }
+
+    // Busca el usuario logueado
+    suspend fun findUserById(id: Int): Usuario? {
+        return userDao.findUsuarioById(id)
+    }
+
     // Metodo para verificar si un usuario existe en la base de datos
     private fun hashPassword(password: String): String {
         val bytes = password.toByteArray()

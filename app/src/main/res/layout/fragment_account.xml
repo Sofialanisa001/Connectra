@@ -42,8 +42,7 @@
             android:textColor="@color/text"
             android:textSize="20sp"
             app:layout_constraintStart_toEndOf="@id/FotoUsuario"
-            app:layout_constraintEnd_toStartOf="@id/btnEditar"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/btnEditar" app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
             android:layout_marginStart="12dp"
             android:layout_marginEnd="12dp"/>
@@ -55,6 +54,17 @@
             android:layout_height="30dp"
             android:src="@drawable/ic_pencil"
             android:contentDescription="Editar Perfil"
+            app:layout_constraintEnd_toStartOf="@id/btnLogout"  app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            android:layout_marginEnd="16dp"/>
+
+        <!-- Botón salir -->
+        <ImageView
+            android:id="@+id/btnLogout"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:src="@drawable/ic_logout"
+            android:contentDescription="Logout"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"/>

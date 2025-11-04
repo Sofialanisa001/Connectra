@@ -14,11 +14,22 @@ sealed class RegistrationResult {
     data class Error(val message: String) : RegistrationResult()
 }
 
-class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel() {
+sealed class LoginResult {
+    data class Success(val usuario: Usuario) : LoginResult()
+    data class Error(val message: String) : LoginResult()
+    object Loading : LoginResult()
+}
 
+class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel() {
+    // Register
     private val _registrationStatus = MutableLiveData<RegistrationResult>()
     val registrationStatus: LiveData<RegistrationResult> = _registrationStatus
 
+    // Login
+    private val _loginStatus = MutableLiveData<LoginResult>()
+    val loginStatus: LiveData<LoginResult> = _loginStatus
+
+    // Logica registro
     fun registerUser(
         email: String,
         pass: String,
@@ -62,6 +73,27 @@ class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel()
                     else -> e.message ?: "Error desconocido al registrar"
                 }
                 _registrationStatus.postValue(RegistrationResult.Error(errorMessage))
+            }
+        }
+    }
+
+    // Logica login
+    fun loginUser(email: String, pass: String) {
+        _loginStatus.postValue(LoginResult.Loading)
+
+        viewModelScope.launch {
+            try {
+                // Llama al repositorio para encontrar al usuario
+                val usuario = userRepository.findUserByCredentials(email, pass)
+
+                if (usuario != null) {
+                    _loginStatus.postValue(LoginResult.Success(usuario))
+                } else {
+                    _loginStatus.postValue(LoginResult.Error("Correo o contraseña incorrectos"))
+                }
+            } catch (e: Exception) {
+                // Excepcion de la base de datos
+                _loginStatus.postValue(LoginResult.Error(e.message ?: "Error desconocido"))
             }
         }
     }
