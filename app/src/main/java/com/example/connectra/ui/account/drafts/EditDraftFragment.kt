@@ -13,12 +13,15 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.navigation.fragment.findNavController
 import com.example.connectra.R
-import com.example.connectra.ui.common.FotoCreatePostAdapter
+import com.example.connectra.ui.common.FotoPostAdapter
 import androidx.navigation.NavController
 import android.content.Intent
 import android.app.Activity
 import com.example.connectra.ui.account.AccountFragment
 import com.example.connectra.ui.main.MainActivity
+import android.graphics.BitmapFactory
+import com.example.connectra.ui.common.FotoItem
+
 
 class EditDraftFragment : Fragment() {
 
@@ -53,17 +56,29 @@ class EditDraftFragment : Fragment() {
         if (titulo.isNullOrEmpty()) titulo = "Título de prueba"
         if (descripcion.isNullOrEmpty()) descripcion = "Descripción de prueba"
 
-        val fotosConDescripcion = listOf(
-            Pair(R.mipmap.image_post_1_foreground, "Descripción de la foto 1"),
-            Pair(R.mipmap.image_post_2_foreground, "Descripción de la foto 2"),
-            Pair(R.mipmap.image_post_1_foreground, "Descripción de la foto 3")
+        val fotosConDescripcion = mutableListOf(
+            FotoItem(
+                bitmap = BitmapFactory.decodeResource(resources, R.mipmap.image_post_1_foreground),
+                descripcion = "Descripción de la foto 1"
+            ),
+            FotoItem(
+                bitmap = BitmapFactory.decodeResource(resources, R.mipmap.image_post_2_foreground),
+                descripcion = "Descripción de la foto 2"
+            ),
+            FotoItem(
+                bitmap = BitmapFactory.decodeResource(resources, R.mipmap.image_post_1_foreground),
+                descripcion = "Descripción de la foto 3"
+            )
         )
 
         inputTitulo.setText(titulo)
         inputDescripcion.setText(descripcion)
 
         recyclerFotos.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-        recyclerFotos.adapter = FotoCreatePostAdapter(fotosConDescripcion)
+        recyclerFotos.adapter = FotoPostAdapter(fotosConDescripcion) { position ->
+            fotosConDescripcion.removeAt(position)
+            recyclerFotos.adapter?.notifyItemRemoved(position)
+        }
 
         view.findViewById<ImageView>(R.id.btnRegresar).setOnClickListener {
             mostrarDialogSalir()

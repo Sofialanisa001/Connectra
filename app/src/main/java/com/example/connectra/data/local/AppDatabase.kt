@@ -5,13 +5,16 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.connectra.data.model.Usuario
+import com.example.connectra.data.model.Publicacion
+import com.example.connectra.data.model.Imagen
 
-@Database(entities = [Usuario::class], version = 1)
+
+@Database(entities = [Usuario::class, Publicacion::class, Imagen::class], version = 1)
 abstract class AppDatabase : RoomDatabase() {
 
     // Lista DAOs
     abstract fun userDao(): UsuarioDao
-    // abstract fun publicacionDao(): PublicacionDao
+    abstract fun publicacionDao(): PublicacionDao
 
     companion object {
         @Volatile
@@ -23,7 +26,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "connectra_database"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
                 instance
             }

@@ -1,0 +1,27 @@
+package com.example.connectra.data.model
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.PrimaryKey
+
+@Entity(
+    tableName = "publicaciones",
+    foreignKeys = [
+        ForeignKey(
+            entity = Usuario::class,
+            parentColumns = ["id_usuario"],
+            childColumns = ["id_usuario"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ]
+)
+data class Publicacion(
+    @PrimaryKey(autoGenerate = true)
+    val id_publicacion: Int = 0,
+    val id_usuario: Int,
+    val titulo: String,
+    val descripcion: String?,
+    val estado: String, // "PUBLICADO" o "BORRADOR"
+    val fecha_creacion: String,
+    val fecha_modificacion: String?
+)

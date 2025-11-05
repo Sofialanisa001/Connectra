@@ -1,148 +1,384 @@
 package com.example.connectra.ui.post_create
 
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Bundle
-import android.view.LayoutInflater
+import android.provider.MediaStore
 import android.view.View
-import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import com.example.connectra.ConnectraApplication
 import com.example.connectra.R
-import com.example.connectra.ui.common.FotoCreatePostAdapter
-
-class CreatePostFragment : Fragment() {
-
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        val view = inflater.inflate(R.layout.fragment_create_post, container, false)
-
-        // RecyclerView
-        val recycler = view.findViewById<RecyclerView>(R.id.recyclerFotos)
-        recycler.layoutManager = LinearLayoutManager(requireContext())
-        val fotosConDescripcion = listOf(
-            Pair(R.mipmap.image_post_2_foreground, null),
-            Pair(R.mipmap.image_post_2_foreground, null),
-            Pair(R.mipmap.image_post_2_foreground, null)
-        )
-
-        recycler.adapter = FotoCreatePostAdapter(fotosConDescripcion)
-
-        // Botón regresar
-        val btnRegresar = view.findViewById<ImageView>(R.id.btnRegresar)
-        btnRegresar.setOnClickListener {
-            mostrarDialogSalir()
-        }
-
-        // Botón publicar
-        val btnPublicar = view.findViewById<Button>(R.id.btnPublicar)
-        btnPublicar.setOnClickListener {
-            mostrarDialogPublicar()
-        }
+import com.example.connectra.data.model.Usuario
+import com.example.connectra.databinding.FragmentCreatePostBinding
+import com.example.connectra.ui.common.FotoPostAdapter
+import com.example.connectra.ui.common.FotoItem
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.example.connectra.ui.account.AccountViewModel
+import com.example.connectra.ui.account.AccountViewModelFactory
+import android.graphics.Matrix
+import androidx.exifinterface.media.ExifInterface
 
 
-        return view
+class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
+
+    private var _binding: FragmentCreatePostBinding? = null
+    private val binding get() = _binding!!
+
+    // ViewModels
+    private val createPostViewModel: CreatePostViewModel by viewModels {
+        CreatePostViewModelFactory((activity?.application as ConnectraApplication).publicacionRepository)
     }
 
+    private var currentUserId: Int = -1
+
+    // Lista de Fotos
+    private val listaFotos = mutableListOf<FotoItem>()
+    private lateinit var fotoAdapter: FotoPostAdapter
+
+    // URI para la Cámara
+    private var cameraImageUri: Uri? = null
+
+
+    // Lanzador para pedir permisos
+    private val requestPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
+            // Checa si ambos permisos fueron otorgados
+            val granted = permissions.entries.all { it.value }
+            if (granted) {
+            } else {
+                Toast.makeText(requireContext(), "Se necesitan permisos de cámara y galería", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+    // Lanzador para la Galería
+    private val pickImageLauncher =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            uri?.let { addImageToList(it) }
+        }
+
+    // Lanzador para la Cámara
+    private val takePictureLauncher =
+        registerForActivityResult(ActivityResultContracts.TakePicture()) { success: Boolean ->
+            if (success) {
+                cameraImageUri?.let { addImageToList(it) }
+            }
+        }
+
+    private val accountViewModel: AccountViewModel by viewModels {
+        AccountViewModelFactory(
+            (activity?.application as ConnectraApplication).userRepository
+        )
+    }
+
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        _binding = FragmentCreatePostBinding.bind(view)
+
+        // Pide los permisos al iniciar
+        solicitarPermisos()
+
+        // Obtiene el ID del usuario logueado desde SharedPreferences
+        val sharedPrefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
+        currentUserId = sharedPrefs.getInt("LOGGED_IN_USER_ID", -1)
+
+        if (currentUserId != -1) {
+            accountViewModel.loadUserData(currentUserId)
+        } else {
+            Toast.makeText(requireContext(), "Error: Usuario no identificado", Toast.LENGTH_SHORT).show()
+        }
+
+        accountViewModel.user.observe(viewLifecycleOwner) { usuario ->
+            binding.Usuario.text = usuario.alias
+
+            // Convierte el avatar guardado en un Bitmap y lo muestra
+            val bitmap = BitmapFactory.decodeByteArray(usuario.avatar, 0, usuario.avatar.size)
+            binding.FotoUsuario.setImageBitmap(bitmap)
+        }
+
+
+        // Configurar RecyclerView
+        setupRecyclerView()
+
+        // Listeners
+        binding.btnRegresar.setOnClickListener { mostrarDialogSalir() }
+        binding.btnPublicar.setOnClickListener { mostrarDialogPublicar() }
+
+        binding.btnCamara.setOnClickListener {
+            if (checkPermission(Manifest.permission.CAMERA)) {
+                lanzarCamara()
+            } else {
+                requestPermissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+            }
+        }
+
+        binding.btnGaleria.setOnClickListener {
+            val permission = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                Manifest.permission.READ_MEDIA_IMAGES
+            } else {
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            }
+
+            if (checkPermission(permission)) {
+                pickImageLauncher.launch("image/*")
+            } else {
+                requestPermissionLauncher.launch(arrayOf(permission))
+            }
+        }
+
+        createPostViewModel.creationStatus.observe(viewLifecycleOwner) { result ->
+            when (result) {
+                is PostCreationResult.Success -> {
+                    // Navega al feed o a "Mis Publicaciones"
+                    navegarPostCreado()
+                }
+                is PostCreationResult.Error -> {
+                    Toast.makeText(requireContext(), "Error: ${result.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun setupRecyclerView() {
+        fotoAdapter = FotoPostAdapter(listaFotos) { position ->
+            // Lógica para eliminar la foto
+            listaFotos.removeAt(position)
+            fotoAdapter.notifyItemRemoved(position)
+            fotoAdapter.notifyItemRangeChanged(position, listaFotos.size)
+        }
+        binding.recyclerFotos.apply {
+            layoutManager = LinearLayoutManager(requireContext())
+            adapter = fotoAdapter
+        }
+    }
+
+    private fun lanzarCamara() {
+        val photoFile = createTemporalFile()
+        cameraImageUri = FileProvider.getUriForFile(
+            requireContext(),
+            "${requireContext().packageName}.provider",
+            photoFile
+        )
+        // Lanza la cámara
+        takePictureLauncher.launch(cameraImageUri)
+    }
+
+    private fun createTemporalFile(): File {
+        val storageDir: File? = requireContext().cacheDir
+        return File.createTempFile("JPEG_${System.currentTimeMillis()}_", ".jpg", storageDir)
+    }
+
+    // Agrega la imagen a la lista y modifica el adapter
+    private fun addImageToList(uri: Uri) {
+        try {
+            val inputStream = requireContext().contentResolver.openInputStream(uri)
+            val originalBitmap = BitmapFactory.decodeStream(inputStream)
+            inputStream?.close()
+
+            // Redimensiona el bitmap para no ocupar tanta memoria
+            val rotatedBitmap = fixImageRotation(uri, originalBitmap)
+            val resized = resizeBitmap(rotatedBitmap, 600) // Redimensiona a 600px max
+
+            listaFotos.add(FotoItem(bitmap = resized))
+            fotoAdapter.notifyItemInserted(listaFotos.size - 1)
+
+        } catch (e: IOException) {
+            e.printStackTrace()
+            Toast.makeText(requireContext(), "Error al cargar la imagen", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // Valida el campo
+    private fun guardarPost(estado: String) { // "PUBLICADO" o "BORRADOR"
+        val titulo = binding.inputTitulo.text.toString().trim()
+        val descripcion = binding.inputDescripcion.text.toString().trim().ifEmpty { null }
+
+        // Validación
+        if (titulo.isEmpty()) {
+            binding.textErrorTitulo.visibility = View.VISIBLE
+            binding.textErrorTitulo.text = "El título no puede estar vacío"
+            return
+        } else {
+            binding.textErrorTitulo.visibility = View.GONE
+        }
+
+        if (currentUserId == -1) {
+            Toast.makeText(requireContext(), "Error: Usuario no identificado", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Mueve la conversión de Bitmaps a un hilo de fondo
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val listaImagenesBytes = listaFotos.map { fotoItem ->
+                // Convierte Bitmap a ByteArray (PNG)
+                val outputStream = ByteArrayOutputStream()
+                fotoItem.bitmap.compress(Bitmap.CompressFormat.PNG, 90, outputStream)
+                val bytes = outputStream.toByteArray()
+                // Retorna el Pair<ByteArray, String?> que el ViewModel espera
+                Pair(bytes, fotoItem.descripcion)
+            }
+
+            // Llama al ViewModel
+            launch(Dispatchers.Main) {
+                createPostViewModel.crearPublicacion(
+                    idUsuario = currentUserId,
+                    titulo = titulo,
+                    descripcion = descripcion,
+                    estado = estado,
+                    listaImagenes = listaImagenesBytes
+                )
+            }
+        }
+    }
+
+    // Diálogos
     private fun mostrarDialogSalir() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_salir_create_post, null)
-        val dialog = AlertDialog.Builder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext())
             .setView(dialogView)
-            .setCancelable(false)
+            .setCancelable(true)
             .create()
-
-        dialog.setCanceledOnTouchOutside(true)
 
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
-        // Botones del diálogo
-        val btnGuardar = dialogView.findViewById<View>(R.id.btnGuardarBorrador)
-        val btnDescartar = dialogView.findViewById<View>(R.id.btnDescartar)
-        val btnContinuar = dialogView.findViewById<View>(R.id.btnContinuarEditando)
-
+        val btnGuardar = dialogView.findViewById<LinearLayout>(R.id.btnGuardarBorrador)
+        val btnDescartar = dialogView.findViewById<LinearLayout>(R.id.btnDescartar)
+        val btnContinuar = dialogView.findViewById<LinearLayout>(R.id.btnContinuarEditando)
 
         btnGuardar.setOnClickListener {
             dialog.dismiss()
-            val navOptions = NavOptions.Builder()
-                .setPopUpTo(R.id.nav_main, false) // Limpiar la pila hasta nav_main, pero no eliminarlo
-                .build()
-
-            findNavController().navigate(
-                R.id.accountFragment,
-                bundleOf("startTab" to "drafts"),
-                navOptions
-            )
+            guardarPost("BORRADOR")
         }
-
         btnDescartar.setOnClickListener {
             dialog.dismiss()
-            findNavController().navigate(R.id.action_createPostFragment_to_feedFragment)
+            findNavController().navigateUp() // Simplemente regresa
         }
-
         btnContinuar.setOnClickListener {
             dialog.dismiss()
         }
-
         dialog.show()
     }
 
     private fun mostrarDialogPublicar() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_publicar_create_post, null)
-        val dialog = AlertDialog.Builder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext())
             .setView(dialogView)
-            .setCancelable(false)
+            .setCancelable(true)
             .create()
 
-        dialog.setCanceledOnTouchOutside(true)
-
-        // Fondo transparente para que las esquinas redondeadas se vean
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
-        // Botones dentro del diálogo
-        val btnGuardar = dialogView.findViewById<View>(R.id.btnGuardarBorrador)
-        val btnEditar = dialogView.findViewById<View>(R.id.btnEditar)
-        val btnPublicar = dialogView.findViewById<View>(R.id.btnPublicar)
+        val btnGuardar = dialogView.findViewById<LinearLayout>(R.id.btnGuardarBorrador)
+        val btnEditar = dialogView.findViewById<LinearLayout>(R.id.btnEditar)
+        val btnPublicar = dialogView.findViewById<LinearLayout>(R.id.btnPublicar)
 
         btnGuardar.setOnClickListener {
             dialog.dismiss()
-            val navOptions = NavOptions.Builder()
-                .setPopUpTo(R.id.nav_main, false) // Limpiar la pila hasta nav_main, pero no eliminarlo
-                .build()
-
-            findNavController().navigate(
-                R.id.accountFragment,
-                bundleOf("startTab" to "drafts"),
-                navOptions
-            )
+            guardarPost("BORRADOR")
         }
-
         btnEditar.setOnClickListener {
             dialog.dismiss()
         }
-
         btnPublicar.setOnClickListener {
             dialog.dismiss()
-            val navOptions = NavOptions.Builder()
-                .setPopUpTo(R.id.nav_main, false)
-                .build()
-
-            // Ir a FeedFragment
-            findNavController().navigate(
-                R.id.feedFragment,
-                null,
-                navOptions
-            )
+            guardarPost("PUBLICADO")
         }
-
-
         dialog.show()
     }
 
+    private fun navegarPostCreado() {
+        val navOptions = NavOptions.Builder()
+            .setPopUpTo(R.id.feedFragment, false) // Vuelve al feed
+            .build()
+        findNavController().navigate(R.id.feedFragment, null, navOptions)
+    }
+
+    // Permisos y Helpers
+    private fun solicitarPermisos() {
+        val permissionsToRequest = mutableListOf<String>()
+
+        // Permiso de Cámara
+        if (!checkPermission(Manifest.permission.CAMERA)) {
+            permissionsToRequest.add(Manifest.permission.CAMERA)
+        }
+
+        // Permiso de Galería
+        val galleryPermission = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        if (!checkPermission(galleryPermission)) {
+            permissionsToRequest.add(galleryPermission)
+        }
+
+        if (permissionsToRequest.isNotEmpty()) {
+            requestPermissionLauncher.launch(permissionsToRequest.toTypedArray())
+        }
+    }
+
+    private fun checkPermission(permission: String): Boolean {
+        return ContextCompat.checkSelfPermission(requireContext(), permission) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun resizeBitmap(bitmap: Bitmap, maxSize: Int): Bitmap {
+        val ratio = bitmap.width.toFloat() / bitmap.height.toFloat()
+        val (newWidth, newHeight) = if (ratio > 1) {
+            maxSize to (maxSize / ratio).toInt()
+        } else {
+            (maxSize * ratio).toInt() to maxSize
+        }
+        return Bitmap.createScaledBitmap(bitmap, newWidth, newHeight, true)
+    }
+
+    private fun fixImageRotation(uri: Uri, bitmap: Bitmap): Bitmap {
+        val inputStream = requireContext().contentResolver.openInputStream(uri)
+        val exif = ExifInterface(inputStream!!)
+        val orientation = exif.getAttributeInt(
+            ExifInterface.TAG_ORIENTATION,
+            ExifInterface.ORIENTATION_UNDEFINED
+        )
+        inputStream.close()
+
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+        }
+
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    }
+
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
 }
