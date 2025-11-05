@@ -5,7 +5,6 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.example.connectra.R
 import com.example.connectra.databinding.ItemPostBinding
-import com.example.connectra.data.model.Post
 import android.view.View
 import android.widget.PopupWindow
 import android.view.View.MeasureSpec
@@ -13,18 +12,21 @@ import android.view.ViewGroup.LayoutParams
 import androidx.core.content.ContextCompat
 import android.util.TypedValue
 import android.content.Context
-
+import androidx.viewpager2.widget.ViewPager2
+import com.example.connectra.data.model.PublicacionConDetalles
+import com.example.connectra.ui.common.ImagenAdapter
+import com.bumptech.glide.Glide
 
 class PostAdapter(
-    private val posts: List<Post>,
-    private val onPostClick: (Post) -> Unit,  // Callback al hacer click en una publicación
-    private val onMenuOptionClick: ((Post, Int) -> Unit)? = null, // Callback para opciones del menú (3 puntos)
+    private var publicaciones: List<PublicacionConDetalles>,
+    private val onPostClick: (PublicacionConDetalles) -> Unit,  // Callback al hacer click en una publicación
+    private val onMenuOptionClick: ((PublicacionConDetalles, Int) -> Unit)? = null, // Callback para opciones del menú (3 puntos)
     private val showMenu: Boolean = true, // Menú de opciones
     private val showFavorite: Boolean = true, // Icono de favorito
     private val showInteractions: Boolean = true, // Contenedor interacciones
     private val showPublishOption: Boolean = false, // Opcion Publicar en 3 puntitos
-    private val onPublish: ((Post) -> Unit)? = null, // Callback para acción de publicar
-    private val onEditDraft: ((Post) -> Unit)? = null // Callback para editar borradores
+    private val onPublish: ((PublicacionConDetalles) -> Unit)? = null, // Callback para acción de publicar
+    private val onEditDraft: ((PublicacionConDetalles) -> Unit)? = null // Callback para editar borradores
 ) : RecyclerView.Adapter<PostAdapter.PostViewHolder>() {
 
     inner class PostViewHolder(val binding: ItemPostBinding) :
@@ -37,28 +39,66 @@ class PostAdapter(
 
     // Vincula los datos de un Post a la vista
     override fun onBindViewHolder(holder: PostViewHolder, position: Int) {
-        val post = posts[position]
+        val pubConDetalles = publicaciones[position]
+        val publicacion = pubConDetalles.publicacion
+        val usuario = pubConDetalles.usuario
+        val imagenes = pubConDetalles.imagenes
+
         val binding = holder.binding
 
-        // Datos del post
-        binding.FotoUsuario.setImageResource(post.imagenPerfil)
-        binding.Usuario.text = post.usuario
-        binding.Fecha.text = post.fecha
-        binding.Titulo.text = post.titulo
+        Glide.with(binding.FotoUsuario.context)
+            .load(usuario.avatar) // Carga el ByteArray
+            .circleCrop() // Para hacerlo redondo
+            .placeholder(R.mipmap.img_account_placeholder_round) // Imagen mientras carga
+            .into(binding.FotoUsuario)
 
-        if (post.imagenPost != 0) {
-            binding.PostImagen.visibility = View.VISIBLE
-            binding.PostImagen.setImageResource(post.imagenPost)
+        binding.Usuario.text = usuario.alias
+        try {
+            val fechaSolo = publicacion.fecha_creacion.split(" ")[0]
+            binding.Fecha.text = fechaSolo
+        } catch (e: Exception) {
+            binding.Fecha.text = publicacion.fecha_creacion
+        }
+        binding.Titulo.text = publicacion.titulo
+
+        // Lógica del Carrusel
+        if (imagenes.isNotEmpty()) {
+            // Si hay imágenes, muestra el ViewPager
+            binding.viewPagerImagenes.visibility = View.VISIBLE
+
+            // Configurar el adaptador interno
+            val imagenAdapter = ImagenAdapter(imagenes)
+            binding.viewPagerImagenes.adapter = imagenAdapter
+
+            // Configura el contador
+            if (imagenes.size > 1) {
+                // Si hay más de 1 imagen, muestra el contador
+                binding.tvImageCounter.visibility = View.VISIBLE
+                binding.tvImageCounter.text = "1 / ${imagenes.size}"
+
+                // Listener para actualizar el contador al hacer scroll
+                binding.viewPagerImagenes.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+                    override fun onPageSelected(position: Int) {
+                        super.onPageSelected(position)
+                        binding.tvImageCounter.text = "${position + 1} / ${imagenes.size}"
+                    }
+                })
+            } else {
+                binding.tvImageCounter.visibility = View.GONE
+            }
+
         } else {
-            binding.PostImagen.visibility = View.GONE
+            // Si no hay imágenes, oculta ambos componentes
+            binding.viewPagerImagenes.visibility = View.GONE
+            binding.tvImageCounter.visibility = View.GONE
         }
 
-        binding.numeroLike.text = post.likes
-        binding.numeroDislike.text = post.dislikes
-        binding.numeroComentarios.text = post.comentarios
+        binding.numeroLike.text = "0"
+        binding.numeroDislike.text = "0"
+        binding.numeroComentarios.text = "0"
 
         // Click general sobre toda la publicacion
-        binding.root.setOnClickListener { onPostClick(post) }
+        binding.root.setOnClickListener { onPostClick(pubConDetalles) }
 
         // Menú personalizado de 3 puntos
         if (showMenu && onMenuOptionClick != null) {
@@ -112,22 +152,24 @@ class PostAdapter(
 
                 btnPublicar.setOnClickListener {
                     popupWindow.dismiss()
-                    showPublicarDialogPublicar(context = view.context, post = post)
+                    // Llama a la función de dialog (que también debes actualizar)
+                    showEliminarDialogPublicar(context = view.context, post = pubConDetalles)
                 }
 
                 btnEditar.setOnClickListener {
                     popupWindow.dismiss()
                     if (showPublishOption) {
-                        onEditDraft?.invoke(post)
+                        onEditDraft?.invoke(pubConDetalles)
                     } else {
-                        onMenuOptionClick?.invoke(post, R.id.btnEditar)
+                        onMenuOptionClick?.invoke(pubConDetalles, R.id.btnEditar)
                     }
                 }
 
                 btnEliminar.setOnClickListener {
                     popupWindow.dismiss()
                     if (showPublishOption) {
-                        showEliminarDialogPublicar(context = view.context, post = post)
+                        // Llama a la función de dialog (que también debes actualizar)
+                        showPublicarDialogPublicar(context = view.context, post = pubConDetalles)
                     } else {
                         showEliminarDialog(view.context)
                     }
@@ -179,7 +221,7 @@ class PostAdapter(
         dialog.show()
     }
 
-    private fun showEliminarDialogPublicar(context: Context, post: Post) {
+    private fun showEliminarDialogPublicar(context: Context, post: PublicacionConDetalles) {
 
         val dialogView = LayoutInflater.from(context)
             .inflate(R.layout.dialog_eliminar_drafts, null)
@@ -210,7 +252,7 @@ class PostAdapter(
         dialog.show()
     }
 
-    private fun showPublicarDialogPublicar(context: Context, post: Post) {
+    private fun showPublicarDialogPublicar(context: Context, post: PublicacionConDetalles) {
 
         val dialogView = LayoutInflater.from(context)
             .inflate(R.layout.dialog_publicar_drafts, null)
@@ -242,7 +284,10 @@ class PostAdapter(
         dialog.show()
     }
 
+    override fun getItemCount() = publicaciones.size
 
-    // Devuelve el número total de publicaciones
-    override fun getItemCount() = posts.size
+    fun submitList(newList: List<PublicacionConDetalles>) {
+        publicaciones = newList
+        notifyDataSetChanged()
+    }
 }

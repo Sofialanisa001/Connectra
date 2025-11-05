@@ -7,7 +7,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.connectra.R
 import com.example.connectra.databinding.FragmentMyPostsBinding
 import com.example.connectra.ui.common.PostAdapter
-import com.example.connectra.data.model.Post
 import android.widget.Toast
 import androidx.navigation.fragment.findNavController
 import com.example.connectra.ui.main.MainActivity
@@ -18,6 +17,7 @@ class DraftsFragment : Fragment(R.layout.fragment_drafts) {
     private var _binding: FragmentMyPostsBinding? = null
     private val binding get() = _binding!!
 
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMyPostsBinding.bind(view)
@@ -26,38 +26,14 @@ class DraftsFragment : Fragment(R.layout.fragment_drafts) {
     }
 
     private fun setupRecyclerView() {
-        val myPosts = listOf(
-            Post(
-                imagenPerfil = R.mipmap.image_avatar_1_round,
-                usuario = "Light05",
-                fecha = "10/16/25",
-                titulo = "Mi primer post",
-                imagenPost = R.mipmap.image_post_1_foreground,
-                likes = "5",
-                dislikes = "0",
-                comentarios = "2"
-            ),
-            Post(
-                imagenPerfil = R.mipmap.image_avatar_1_round,
-                usuario = "Light05",
-                fecha = "10/15/25",
-                titulo = "Otro post",
-                imagenPost = 0,
-                likes = "10",
-                dislikes = "1",
-                comentarios = "5"
-            )
-        )
-
         val adapter = PostAdapter(
-            posts = myPosts,
-            onPostClick = { post ->
-
+            publicaciones = emptyList(),
+            onPostClick = { pubConDetalles ->
             },
-            onMenuOptionClick = { post, itemId ->
+            onMenuOptionClick = { pubConDetalles, itemId ->
                 when(itemId) {
                     R.id.btnEliminar -> {
-                        Toast.makeText(requireContext(), "Eliminar: ${post.titulo}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), "Eliminar: ${pubConDetalles.publicacion.titulo}", Toast.LENGTH_SHORT).show()
                     }
                 }
             },
@@ -65,10 +41,12 @@ class DraftsFragment : Fragment(R.layout.fragment_drafts) {
             showFavorite = false,
             showInteractions = false,
             showPublishOption = true,
-            onPublish = { post ->
+            onPublish = { pubConDetalles ->
+                // draftsViewModel.publicarBorrador(pubConDetalles)
                 findNavController().navigate(R.id.myPostFragment)
             },
-            onEditDraft = { post ->
+            onEditDraft = { pubConDetalles ->
+                // (requireActivity() as MainActivity).openEditDraftActivity(pubConDetalles.publicacion.id_publicacion)
                 (requireActivity() as MainActivity).openEditDraftActivity()
             }
         )

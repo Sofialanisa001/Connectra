@@ -41,7 +41,7 @@
     <!-- fragment_busqueda -->
     <fragment
         android:id="@+id/busquedaFragment"
-        android:name="com.example.connectra.ui.feed.BusquedaFragment"
+        android:name="com.example.connectra.ui.busqueda.BusquedaFragment"
         android:label="fragment_busqueda"
         tools:layout="@layout/fragment_busqueda">
 
@@ -62,6 +62,11 @@
         android:name="com.example.connectra.ui.post_detail.DetallePostFragment"
         android:label="fragment_detalle_post"
         tools:layout="@layout/fragment_detalle_post">
+
+        <!-- Argumento para el ID del post -->
+        <argument
+            android:name="publicacionId"
+            app:argType="integer" />
 
         <!-- Acción de regreso al feed -->
         <action

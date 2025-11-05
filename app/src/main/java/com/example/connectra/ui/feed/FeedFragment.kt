@@ -5,11 +5,13 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.connectra.ConnectraApplication
 import com.example.connectra.R
-import com.example.connectra.data.model.Post
 import com.example.connectra.databinding.FragmentFeedBinding
 import com.example.connectra.ui.common.PostAdapter
 
@@ -18,64 +20,67 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
     private var _binding: FragmentFeedBinding? = null
     private val binding get() = _binding!!
 
+    private lateinit var postAdapter: PostAdapter
+
+    private val feedViewModel: FeedViewModel by viewModels {
+        val application = requireActivity().application as ConnectraApplication
+        val repository = application.publicacionRepository
+        FeedViewModelFactory(repository)
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentFeedBinding.bind(view)
 
         setupRecyclerView()
         setupSearchNavigation()
+
+        observeViewModel()
     }
 
     private fun setupRecyclerView() {
-        val samplePosts = listOf(
-            Post(
-                imagenPerfil = R.mipmap.img_account_placeholder_round,
-                usuario = "Sofiaaa001",
-                fecha = "09/19/25",
-                titulo = "Figma la mejor herramienta para prototipos",
-                imagenPost = R.mipmap.image_post_1_foreground,
-                likes = "20",
-                dislikes = "2",
-                comentarios = "3"
-            ),
-            Post(
-                imagenPerfil = R.mipmap.image_avatar_1_round,
-                usuario = "Juanito17",
-                fecha = "09/18/25",
-                titulo = "Texto prueba 1",
-                imagenPost = 0,
-                likes = "15",
-                dislikes = "1",
-                comentarios = "10"
-            ),
-            Post(
-                imagenPerfil = R.mipmap.img_account_placeholder_round,
-                usuario = "Emma18",
-                fecha = "09/17/25",
-                titulo = "Texto prueba 2",
-                imagenPost = R.mipmap.image_post_1_foreground,
-                likes = "12",
-                dislikes = "5",
-                comentarios = "25"
-            )
-        )
-
-        val adapter = PostAdapter(
-            samplePosts,
-            onPostClick = { post ->
-                findNavController().navigate(R.id.action_feedFragment_to_detallePostFragment)
+        // Inicializa el adaptador con una lista vacía
+        postAdapter = PostAdapter(
+            emptyList(),
+            onPostClick = { pubConDetalles ->
+                // Pasa el ID de la publicación a la siguiente pantalla
+                val action = FeedFragmentDirections.actionFeedFragmentToDetallePostFragment(
+                    pubConDetalles.publicacion.id_publicacion
+                )
+                findNavController().navigate(action)
             },
             showMenu = false,
             showFavorite = false,
             showInteractions = true
         )
 
-
         binding.postsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
-        binding.postsRecyclerView.adapter = adapter
-
+        binding.postsRecyclerView.adapter = postAdapter
     }
 
+    // Conecta los LiveData del ViewModel a la UI
+    private fun observeViewModel() {
+        feedViewModel.publicaciones.observe(viewLifecycleOwner) { listaDePublicaciones ->
+            // Cuando el ViewModel obtenga los datos, los envía al adaptador
+            postAdapter.submitList(listaDePublicaciones)
+        }
+
+        feedViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
+            // Mostrar/ocultar un spinner de carga
+            // loadingSpinner en fragment_feed.xml
+
+            //binding.loadingSpinner.visibility = if (isLoading) View.VISIBLE else View.GONE
+        }
+
+        feedViewModel.error.observe(viewLifecycleOwner) { errorMessage ->
+            if (errorMessage != null) {
+                // Muestra un Toast o un Snackbar
+                Toast.makeText(requireContext(), errorMessage, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    // Barra de busqueda
     private fun setupSearchNavigation() {
         fun performSearch(query: String) {
             val trimmedQuery = query.trim()

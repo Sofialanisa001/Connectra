@@ -7,7 +7,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.connectra.R
 import com.example.connectra.databinding.FragmentMyPostsBinding
 import com.example.connectra.ui.common.PostAdapter
-import com.example.connectra.data.model.Post
 import android.widget.Toast
 import androidx.navigation.fragment.findNavController
 import com.example.connectra.ui.main.MainActivity
@@ -17,6 +16,8 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
     private var _binding: FragmentMyPostsBinding? = null
     private val binding get() = _binding!!
 
+    private lateinit var postAdapter: PostAdapter
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMyPostsBinding.bind(view)
@@ -25,47 +26,27 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
     }
 
     private fun setupRecyclerView() {
-        val myPosts = listOf(
-            Post(
-                imagenPerfil = R.mipmap.image_avatar_1_round,
-                usuario = "Light05",
-                fecha = "10/16/25",
-                titulo = "Mi primer post",
-                imagenPost = R.mipmap.image_post_1_foreground,
-                likes = "5",
-                dislikes = "0",
-                comentarios = "2"
-            ),
-            Post(
-                imagenPerfil = R.mipmap.image_avatar_1_round,
-                usuario = "Light05",
-                fecha = "10/15/25",
-                titulo = "Otro post",
-                imagenPost = 0,
-                likes = "10",
-                dislikes = "1",
-                comentarios = "5"
-            )
-        )
+        postAdapter = PostAdapter(
+            publicaciones = emptyList(),
 
-        val adapter = PostAdapter(
-            posts = myPosts,
-            onPostClick = { post ->
+            onPostClick = { pubConDetalles ->
                 val mainNavController = requireActivity()
                     .supportFragmentManager
                     .findFragmentById(R.id.nav_host_fragment)
                     ?.findNavController()
 
-                mainNavController?.navigate(R.id.detallePostFragment)
+                val bundle = Bundle().apply {
+                    putInt("publicacionId", pubConDetalles.publicacion.id_publicacion)
+                }
+                mainNavController?.navigate(R.id.detallePostFragment, bundle)
             },
-            onMenuOptionClick = { post, itemId ->
+            onMenuOptionClick = { pubConDetalles, itemId ->
                 when(itemId) {
                     R.id.btnEditar -> {
                         (requireActivity() as MainActivity).openEditPostActivity()
-
                     }
                     R.id.btnEliminar -> {
-                        Toast.makeText(requireContext(), "Eliminar: ${post.titulo}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), "Eliminar: ${pubConDetalles.publicacion.titulo}", Toast.LENGTH_SHORT).show()
                     }
                 }
             },
@@ -75,9 +56,8 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
             showPublishOption = false
         )
 
-
         binding.myPostsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
-        binding.myPostsRecyclerView.adapter = adapter
+        binding.myPostsRecyclerView.adapter = postAdapter
     }
 
     override fun onDestroyView() {

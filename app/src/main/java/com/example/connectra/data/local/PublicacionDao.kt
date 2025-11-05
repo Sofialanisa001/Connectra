@@ -4,8 +4,10 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Transaction
+import androidx.room.Query
 import com.example.connectra.data.model.Imagen
 import com.example.connectra.data.model.Publicacion
+import com.example.connectra.data.model.PublicacionConDetalles
 
 @Dao
 interface PublicacionDao {
@@ -29,4 +31,26 @@ interface PublicacionDao {
 
         insertImagenes(imagenesConId)
     }
+
+    // Posts
+    @Transaction
+    @Query("""
+        SELECT * FROM publicaciones 
+        WHERE estado = 'PUBLICADO' 
+        ORDER BY fecha_creacion DESC
+    """)
+    suspend fun getPublicacionesConDetalles(): List<PublicacionConDetalles>
+
+    // Busqueda posts
+    @Transaction
+    @Query("""
+        SELECT P.* FROM publicaciones P
+        JOIN usuarios U ON P.id_usuario = U.id_usuario
+        WHERE P.estado = 'PUBLICADO' AND (
+            P.titulo LIKE '%' || :query || '%' OR
+            P.descripcion LIKE '%' || :query || '%' OR
+            U.alias LIKE '%' || :query || '%'
+        )
+    """)
+    suspend fun buscarPublicacionesConDetalles(query: String): List<PublicacionConDetalles>
 }

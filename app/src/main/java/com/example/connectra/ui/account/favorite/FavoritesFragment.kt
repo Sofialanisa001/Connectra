@@ -9,7 +9,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.connectra.R
 import com.example.connectra.databinding.FragmentFavoritesBinding
 import com.example.connectra.ui.common.PostAdapter
-import com.example.connectra.data.model.Post
 import androidx.navigation.fragment.findNavController
 
 class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
@@ -19,11 +18,11 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
 
     private var isFilterVisible = false
 
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentFavoritesBinding.bind(view)
 
-        // Se oculta el filtro y el overlay al cargar el fragmento
         binding.filterOptionsContainer.visibility = View.GONE
         binding.filterOverlay.visibility = View.GONE
         isFilterVisible = false
@@ -34,48 +33,19 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
     }
 
     private fun setupRecyclerView() {
-        val samplePosts = listOf(
-            Post(
-                imagenPerfil = R.mipmap.img_account_placeholder_round,
-                usuario = "Sofiaaa001",
-                fecha = "09/19/25",
-                titulo = "Figma la mejor herramienta para prototipos",
-                imagenPost = R.mipmap.image_post_1_foreground,
-                likes = "20",
-                dislikes = "2",
-                comentarios = "3"
-            ),
-            Post(
-                imagenPerfil = R.mipmap.image_avatar_1_round,
-                usuario = "Juanito17",
-                fecha = "09/18/25",
-                titulo = "Texto prueba 1",
-                imagenPost = 0,
-                likes = "15",
-                dislikes = "1",
-                comentarios = "10"
-            ),
-            Post(
-                imagenPerfil = R.mipmap.img_account_placeholder_round,
-                usuario = "Emma18",
-                fecha = "09/17/25",
-                titulo = "Texto prueba 2",
-                imagenPost = R.mipmap.image_post_1_foreground,
-                likes = "12",
-                dislikes = "5",
-                comentarios = "25"
-            )
-        )
-
         val adapter = PostAdapter(
-            posts = samplePosts,
-            onPostClick = { post ->
+            publicaciones = emptyList(),
+            onPostClick = { pubConDetalles ->
                 val mainNavController = requireActivity()
                     .supportFragmentManager
                     .findFragmentById(R.id.nav_host_fragment)
                     ?.findNavController()
 
-                mainNavController?.navigate(R.id.detallePostFragment)
+                // Pasa el ID real usando un Bundle
+                val bundle = Bundle().apply {
+                    putInt("publicacionId", pubConDetalles.publicacion.id_publicacion)
+                }
+                mainNavController?.navigate(R.id.detallePostFragment, bundle)
             },
             showMenu = false,
             showFavorite = true,
@@ -94,36 +64,26 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
             binding.postsRecyclerView.isEnabled = !isFilterVisible
         }
 
-        // Cierra el filtro si se toca fuera
         binding.filterOverlay.setOnClickListener {
             hideFilter()
         }
 
-        // Botón aplicar filtro
         binding.applyFilterButton.setOnClickListener {
             openBusquedaFavoritos()
         }
     }
 
     private fun setupSearchActions() {
-        // Icono lupa
         binding.searchIcon.setOnClickListener {
             openBusquedaFavoritos()
         }
 
-        // Tecla buscar del teclado
         binding.searchInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 openBusquedaFavoritos()
                 true
             } else false
         }
-    }
-
-    private fun showFilter() {
-        isFilterVisible = true
-        binding.filterOptionsContainer.visibility = View.VISIBLE
-        binding.filterOverlay.visibility = View.VISIBLE
     }
 
     private fun hideFilter() {
