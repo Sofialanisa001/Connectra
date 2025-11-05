@@ -29,6 +29,20 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
         return userDao.findUsuarioById(id)
     }
 
+    // Actualizar usuario
+    suspend fun updateUserInLocalDB(usuarioActualizado: Usuario, nuevaContrasenaPlana: String?) {
+
+        val usuarioParaGuardar = if (!nuevaContrasenaPlana.isNullOrBlank()) {
+            usuarioActualizado.copy(
+                contrasena = hashPassword(nuevaContrasenaPlana)
+            )
+        } else {
+            usuarioActualizado
+        }
+
+        userDao.updateUsuario(usuarioParaGuardar)
+    }
+
     // Metodo para verificar si un usuario existe en la base de datos
     private fun hashPassword(password: String): String {
         val bytes = password.toByteArray()

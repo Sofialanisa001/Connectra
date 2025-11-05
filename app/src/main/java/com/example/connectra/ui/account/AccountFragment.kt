@@ -28,22 +28,15 @@ class AccountFragment : Fragment(R.layout.fragment_account) {
         )
     }
 
+    private var loggedInUserId: Int = -1
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentAccountBinding.bind(view)
 
         // Obtiene el ID del usuario logueado desde SharedPreferences
         val sharedPrefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
-        val loggedInUserId = sharedPrefs.getInt("LOGGED_IN_USER_ID", -1)
-
-        // Pide al ViewModel que cargue los datos
-        if (loggedInUserId != -1) {
-            accountViewModel.loadUserData(loggedInUserId)
-        } else {
-            // Si no hay ID, cierra sesion y vuelve al Login
-            logout()
-            return
-        }
+        loggedInUserId = sharedPrefs.getInt("LOGGED_IN_USER_ID", -1)
 
         accountViewModel.user.observe(viewLifecycleOwner) { usuario ->
             // Cuando los datos lleguen, actualiza la UI
@@ -131,10 +124,16 @@ class AccountFragment : Fragment(R.layout.fragment_account) {
     override fun onResume() {
         super.onResume()
         arguments?.remove("startTab")
+
+        if (loggedInUserId != -1) {
+            accountViewModel.loadUserData(loggedInUserId)
+        } else {
+            logout()
+        }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
-        _binding = null // Limpia el binding
+        _binding = null
     }
 }

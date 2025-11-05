@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.example.connectra.data.model.Usuario
 
 @Dao
@@ -19,4 +20,8 @@ interface UsuarioDao {
     // Obtener usuario logueado
     @Query("SELECT * FROM usuarios WHERE id_usuario = :id LIMIT 1")
     suspend fun findUsuarioById(id: Int): Usuario?
+
+    // Actualizar usuario
+    @Update
+    suspend fun updateUsuario(usuario: Usuario)
 }
