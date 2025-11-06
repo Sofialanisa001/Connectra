@@ -57,6 +57,7 @@ interface PublicacionDao {
             P.descripcion LIKE '%' || :query || '%' OR
             U.alias LIKE '%' || :query || '%'
         )
+        ORDER BY P.fecha_creacion DESC
     """)
     suspend fun buscarPublicacionesConDetalles(query: String): List<PublicacionConDetalles>
 

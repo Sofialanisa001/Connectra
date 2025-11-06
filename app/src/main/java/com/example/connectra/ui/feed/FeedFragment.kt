@@ -48,6 +48,11 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
         observeViewModel()
     }
 
+    override fun onResume() {
+        super.onResume()
+        feedViewModel.refrescarDatosSilenciosamente()
+    }
+
     private fun setupRecyclerView() {
         postAdapter = PostAdapter(
             onPostClick = { pubConDetalles ->

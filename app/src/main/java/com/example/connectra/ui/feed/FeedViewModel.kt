@@ -34,9 +34,9 @@ class FeedViewModel(
     }
 
     // Función para obtener los datos
-    fun cargarPublicaciones() {
+    fun cargarPublicaciones(showLoading: Boolean = true) {
         viewModelScope.launch {
-            _isLoading.value = true
+            if (showLoading) _isLoading.value = true
             try {
                 val lista = publicacionRepository.getPublicacionesConDetalles()
 
@@ -49,9 +49,9 @@ class FeedViewModel(
                 }
 
                 _publicaciones.value = lista
-                _isLoading.value = false
+                if (showLoading) _isLoading.value = false
             } catch (e: Exception) {
-                _isLoading.value = false // Oculta spinner
+                if (showLoading) _isLoading.value = false
                 _error.value = "Error al cargar las publicaciones: ${e.message}"
             }
         }
@@ -128,7 +128,12 @@ class FeedViewModel(
         }
     }
 
+    // Spinner
     fun refrescarPublicaciones() {
-        cargarPublicaciones()
+        cargarPublicaciones(showLoading = true)
+    }
+
+    fun refrescarDatosSilenciosamente() {
+        cargarPublicaciones(showLoading = false)
     }
 }

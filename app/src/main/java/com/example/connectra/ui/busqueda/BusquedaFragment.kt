@@ -1,5 +1,6 @@
 package com.example.connectra.ui.busqueda
 
+import android.content.Context
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -30,7 +31,17 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
 
     private val busquedaViewModel: BusquedaViewModel by viewModels {
         val application = requireActivity().application as ConnectraApplication
-        BusquedaViewModelFactory(application.publicacionRepository)
+
+        val sharedPrefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
+        val loggedInUserId = sharedPrefs.getInt("LOGGED_IN_USER_ID", -1)
+
+        BusquedaViewModelFactory(
+            application.publicacionRepository,
+            application.votoRepository,
+            application.favoritoRepository,
+            application.comentarioRepository,
+            loggedInUserId
+        )
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -55,10 +66,17 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
                     )
                 findNavController().navigate(action)
             },
-            onLikeClick = {  },
-            onDislikeClick = { },
-            onFavoriteClick = {  },
-            onCommentClick = { },
+            onLikeClick = { publicacionId ->
+                busquedaViewModel.togglePostVoto(publicacionId, "LIKE")
+            },
+            onDislikeClick = { publicacionId ->
+                busquedaViewModel.togglePostVoto(publicacionId, "DISLIKE")
+            },
+            onFavoriteClick = { publicacionId ->
+                busquedaViewModel.togglePostFavorito(publicacionId)
+            },
+            onCommentClick = { publicacionId ->
+            },
             onMenuOptionClick = null,
             showMenu = false,
             showFavorite = false,
