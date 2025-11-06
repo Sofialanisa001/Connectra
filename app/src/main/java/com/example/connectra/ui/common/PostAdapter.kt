@@ -10,6 +10,8 @@ import android.widget.PopupWindow
 import android.view.View.MeasureSpec
 import android.view.ViewGroup.LayoutParams
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import android.util.TypedValue
 import android.content.Context
 import androidx.viewpager2.widget.ViewPager2
@@ -18,8 +20,11 @@ import com.example.connectra.ui.common.ImagenAdapter
 import com.bumptech.glide.Glide
 
 class PostAdapter(
-    private var publicaciones: List<PublicacionConDetalles>,
     private val onPostClick: (PublicacionConDetalles) -> Unit,  // Callback al hacer click en una publicación
+    private val onLikeClick: (publicacionId: Int) -> Unit,
+    private val onDislikeClick: (publicacionId: Int) -> Unit,
+    private val onFavoriteClick: (publicacionId: Int) -> Unit,
+    private val onCommentClick: (publicacionId: Int) -> Unit,
     private val onMenuOptionClick: ((PublicacionConDetalles, Int) -> Unit)? = null, // Callback para opciones del menú (3 puntos)
     private val showMenu: Boolean = true, // Menú de opciones
     private val showFavorite: Boolean = true, // Icono de favorito
@@ -27,7 +32,7 @@ class PostAdapter(
     private val showPublishOption: Boolean = false, // Opcion Publicar en 3 puntitos
     private val onPublish: ((PublicacionConDetalles) -> Unit)? = null, // Callback para acción de publicar
     private val onEditDraft: ((PublicacionConDetalles) -> Unit)? = null // Callback para editar borradores
-) : RecyclerView.Adapter<PostAdapter.PostViewHolder>() {
+) : ListAdapter<PublicacionConDetalles, PostAdapter.PostViewHolder>(PostDiffCallback) {
 
     inner class PostViewHolder(val binding: ItemPostBinding) :
         RecyclerView.ViewHolder(binding.root)
@@ -39,7 +44,7 @@ class PostAdapter(
 
     // Vincula los datos de un Post a la vista
     override fun onBindViewHolder(holder: PostViewHolder, position: Int) {
-        val pubConDetalles = publicaciones[position]
+        val pubConDetalles = getItem(position)
         val publicacion = pubConDetalles.publicacion
         val usuario = pubConDetalles.usuario
         val imagenes = pubConDetalles.imagenes
@@ -93,12 +98,57 @@ class PostAdapter(
             binding.tvImageCounter.visibility = View.GONE
         }
 
-        binding.numeroLike.text = "0"
-        binding.numeroDislike.text = "0"
-        binding.numeroComentarios.text = "0"
+        binding.numeroLike.text = pubConDetalles.likeCount.toString()
+        binding.numeroDislike.text = pubConDetalles.dislikeCount.toString()
+        binding.numeroComentarios.text = pubConDetalles.comentarioCount.toString()
+
+        binding.likeContainer.setOnClickListener { onLikeClick(publicacion.id_publicacion) }
+        binding.dislikeContainer.setOnClickListener { onDislikeClick(publicacion.id_publicacion) }
+        binding.iconoFavorito.setOnClickListener { onFavoriteClick(publicacion.id_publicacion) }
 
         // Click general sobre toda la publicacion
         binding.root.setOnClickListener { onPostClick(pubConDetalles) }
+
+        binding.commentButtonContainer.setOnClickListener { onPostClick(pubConDetalles) }
+
+        val colorAzul = ContextCompat.getColor(holder.itemView.context, R.color.primary)
+        val colorGris = ContextCompat.getColor(holder.itemView.context, R.color.gray)
+        val voto = pubConDetalles.userVote
+
+        // Colores de Votos
+        when {
+            voto?.tipo == "LIKE" && voto.estado == "ACTIVO" -> {
+                binding.iconoLike.setColorFilter(colorAzul)
+                binding.numeroLike.setTextColor(colorAzul)
+                binding.likeContainer.isActivated = true
+                binding.iconoDislike.setColorFilter(colorGris)
+                binding.numeroDislike.setTextColor(colorGris)
+                binding.dislikeContainer.isActivated = false
+            }
+            voto?.tipo == "DISLIKE" && voto.estado == "ACTIVO" -> {
+                binding.iconoLike.setColorFilter(colorGris)
+                binding.numeroLike.setTextColor(colorGris)
+                binding.likeContainer.isActivated = false
+                binding.iconoDislike.setColorFilter(colorAzul)
+                binding.numeroDislike.setTextColor(colorAzul)
+                binding.dislikeContainer.isActivated = true
+            }
+            else -> { // Voto nulo o INACTIVO
+                binding.iconoLike.setColorFilter(colorGris)
+                binding.numeroLike.setTextColor(colorGris)
+                binding.likeContainer.isActivated = false
+                binding.iconoDislike.setColorFilter(colorGris)
+                binding.numeroDislike.setTextColor(colorGris)
+                binding.dislikeContainer.isActivated = false
+            }
+        }
+
+        // Color de Favorito
+        if (pubConDetalles.isFavorito) {
+            binding.iconoFavorito.setColorFilter(colorAzul)
+        } else {
+            binding.iconoFavorito.setColorFilter(colorGris)
+        }
 
         // Menú personalizado de 3 puntos
         if (showMenu && onMenuOptionClick != null) {
@@ -284,10 +334,22 @@ class PostAdapter(
         dialog.show()
     }
 
-    override fun getItemCount() = publicaciones.size
+    companion object {
+        private val PostDiffCallback = object : DiffUtil.ItemCallback<PublicacionConDetalles>() {
+            override fun areItemsTheSame(oldItem: PublicacionConDetalles, newItem: PublicacionConDetalles): Boolean {
+                return oldItem.publicacion.id_publicacion == newItem.publicacion.id_publicacion
+            }
 
-    fun submitList(newList: List<PublicacionConDetalles>) {
-        publicaciones = newList
-        notifyDataSetChanged()
+            override fun areContentsTheSame(oldItem: PublicacionConDetalles, newItem: PublicacionConDetalles): Boolean {
+                return oldItem.publicacion == newItem.publicacion &&
+                        oldItem.usuario == newItem.usuario &&
+                        oldItem.likeCount == newItem.likeCount &&
+                        oldItem.dislikeCount == newItem.dislikeCount &&
+                        oldItem.comentarioCount == newItem.comentarioCount &&
+                        oldItem.userVote == newItem.userVote &&
+                        oldItem.isFavorito == newItem.isFavorito &&
+                        oldItem.imagenes.size == newItem.imagenes.size
+            }
+        }
     }
 }

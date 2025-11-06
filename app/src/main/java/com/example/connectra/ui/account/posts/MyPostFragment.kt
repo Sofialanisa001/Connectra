@@ -27,7 +27,6 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
 
     private fun setupRecyclerView() {
         postAdapter = PostAdapter(
-            publicaciones = emptyList(),
 
             onPostClick = { pubConDetalles ->
                 val mainNavController = requireActivity()
@@ -40,6 +39,10 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
                 }
                 mainNavController?.navigate(R.id.detallePostFragment, bundle)
             },
+            onLikeClick = {  },
+            onDislikeClick = { },
+            onFavoriteClick = {  },
+            onCommentClick = { },
             onMenuOptionClick = { pubConDetalles, itemId ->
                 when(itemId) {
                     R.id.btnEditar -> {

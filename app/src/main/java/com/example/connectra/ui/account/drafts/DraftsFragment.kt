@@ -27,9 +27,12 @@ class DraftsFragment : Fragment(R.layout.fragment_drafts) {
 
     private fun setupRecyclerView() {
         val adapter = PostAdapter(
-            publicaciones = emptyList(),
             onPostClick = { pubConDetalles ->
             },
+            onLikeClick = {  },
+            onDislikeClick = { },
+            onFavoriteClick = {  },
+            onCommentClick = { },
             onMenuOptionClick = { pubConDetalles, itemId ->
                 when(itemId) {
                     R.id.btnEliminar -> {

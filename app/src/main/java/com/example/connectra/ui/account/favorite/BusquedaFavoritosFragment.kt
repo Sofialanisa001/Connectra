@@ -85,14 +85,16 @@ class BusquedaFavoritosFragment : Fragment(R.layout.fragment_busqueda_favoritos)
 
     private fun setupRecyclerView() {
         val adapter = PostAdapter(
-            publicaciones = emptyList(),
-
             onPostClick = { pubConDetalles ->
                 val intent = Intent(requireContext(), DetallePostActivity::class.java)
                 // Pasa el ID real a la Activity
                 intent.putExtra("PUBLICACION_ID", pubConDetalles.publicacion.id_publicacion)
                 requireContext().startActivity(intent)
             },
+            onLikeClick = {  },
+            onDislikeClick = { },
+            onFavoriteClick = {  },
+            onCommentClick = { },
             showMenu = false,
             showFavorite = true,
             showInteractions = true

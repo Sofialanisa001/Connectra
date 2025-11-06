@@ -128,6 +128,7 @@
 
                 <!-- Like -->
                 <LinearLayout
+                    android:id="@+id/likeContainer"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -155,6 +156,7 @@
 
                 <!-- Dislike -->
                 <LinearLayout
+                    android:id="@+id/dislikeContainer"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -182,6 +184,7 @@
 
                 <!-- Comentario -->
                 <LinearLayout
+                    android:id="@+id/commentButtonContainer"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"

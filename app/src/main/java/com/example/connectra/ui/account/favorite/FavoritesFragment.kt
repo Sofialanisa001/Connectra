@@ -34,7 +34,6 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
 
     private fun setupRecyclerView() {
         val adapter = PostAdapter(
-            publicaciones = emptyList(),
             onPostClick = { pubConDetalles ->
                 val mainNavController = requireActivity()
                     .supportFragmentManager
@@ -47,6 +46,10 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
                 }
                 mainNavController?.navigate(R.id.detallePostFragment, bundle)
             },
+            onLikeClick = {  },
+            onDislikeClick = { },
+            onFavoriteClick = {  },
+            onCommentClick = { },
             showMenu = false,
             showFavorite = true,
             showInteractions = true

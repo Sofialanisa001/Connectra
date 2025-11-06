@@ -48,7 +48,6 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
 
     private fun setupRecyclerView() {
         adapter = PostAdapter(
-            publicaciones = emptyList(),
             onPostClick = { pubConDetalles ->
                 val action =
                     BusquedaFragmentDirections.actionBusquedaFragmentToDetallePostFragment(
@@ -56,6 +55,10 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
                     )
                 findNavController().navigate(action)
             },
+            onLikeClick = {  },
+            onDislikeClick = { },
+            onFavoriteClick = {  },
+            onCommentClick = { },
             onMenuOptionClick = null,
             showMenu = false,
             showFavorite = false,

@@ -1,5 +1,6 @@
 package com.example.connectra.ui.feed
 
+import android.content.Context
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -24,8 +25,17 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
 
     private val feedViewModel: FeedViewModel by viewModels {
         val application = requireActivity().application as ConnectraApplication
-        val repository = application.publicacionRepository
-        FeedViewModelFactory(repository)
+
+        val sharedPrefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
+        val loggedInUserId = sharedPrefs.getInt("LOGGED_IN_USER_ID", -1)
+
+        FeedViewModelFactory(
+            application.publicacionRepository,
+            application.votoRepository,
+            application.favoritoRepository,
+            application.comentarioRepository,
+            loggedInUserId
+        )
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -39,16 +49,25 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
     }
 
     private fun setupRecyclerView() {
-        // Inicializa el adaptador con una lista vacía
         postAdapter = PostAdapter(
-            emptyList(),
             onPostClick = { pubConDetalles ->
-                // Pasa el ID de la publicación a la siguiente pantalla
                 val action = FeedFragmentDirections.actionFeedFragmentToDetallePostFragment(
                     pubConDetalles.publicacion.id_publicacion
                 )
                 findNavController().navigate(action)
             },
+            onLikeClick = { publicacionId ->
+                feedViewModel.togglePostVoto(publicacionId, "LIKE")
+            },
+            onDislikeClick = { publicacionId ->
+                feedViewModel.togglePostVoto(publicacionId, "DISLIKE")
+            },
+            onFavoriteClick = { publicacionId ->
+                feedViewModel.togglePostFavorito(publicacionId)
+            },
+            onCommentClick = { publicacionId ->
+            },
+
             showMenu = false,
             showFavorite = false,
             showInteractions = true
@@ -61,20 +80,16 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
     // Conecta los LiveData del ViewModel a la UI
     private fun observeViewModel() {
         feedViewModel.publicaciones.observe(viewLifecycleOwner) { listaDePublicaciones ->
-            // Cuando el ViewModel obtenga los datos, los envía al adaptador
             postAdapter.submitList(listaDePublicaciones)
         }
 
         feedViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
-            // Mostrar/ocultar un spinner de carga
             // loadingSpinner en fragment_feed.xml
-
             //binding.loadingSpinner.visibility = if (isLoading) View.VISIBLE else View.GONE
         }
 
         feedViewModel.error.observe(viewLifecycleOwner) { errorMessage ->
             if (errorMessage != null) {
-                // Muestra un Toast o un Snackbar
                 Toast.makeText(requireContext(), errorMessage, Toast.LENGTH_LONG).show()
             }
         }
