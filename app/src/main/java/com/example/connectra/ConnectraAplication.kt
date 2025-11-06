@@ -7,6 +7,9 @@ import kotlinx.coroutines.launch
 import com.example.connectra.data.local.AppDatabase
 import com.example.connectra.data.repository.UsuarioRepository
 import com.example.connectra.data.repository.PublicacionRepository
+import com.example.connectra.data.repository.ComentarioRepository
+import com.example.connectra.data.repository.VotoRepository
+import com.example.connectra.data.repository.FavoritoRepository
 
 class ConnectraApplication : Application() {
     // Se crea la instancia de la base de datos
@@ -15,6 +18,9 @@ class ConnectraApplication : Application() {
     // Crea la instancia del repositorio, pasandole el DAO
     val userRepository by lazy { UsuarioRepository(database.userDao()) }
     val publicacionRepository by lazy { PublicacionRepository(database.publicacionDao()) }
+    val comentarioRepository by lazy { ComentarioRepository(database.comentarioDao()) }
+    val votoRepository by lazy { VotoRepository(database.votoDao()) }
+    val favoritoRepository by lazy { FavoritoRepository(database.favoritoDao()) }
 
     override fun onCreate() {
         super.onCreate()
@@ -22,10 +28,10 @@ class ConnectraApplication : Application() {
         // Fuerza la inicialización de la base de datos al arrancar la app
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                // Se hace una consulta para forzar la creación de la tabla
+                // Fuerza la creacion de usuarios
                 database.userDao().findUsuarioById(-1)
 
-                // Fuerza la creacion de publicaciones e imágenes
+                // Fuerza la creacion de publicaciones e imagenes
                 database.publicacionDao().insertPublicacionConImagenes(
                     publicacion = com.example.connectra.data.model.Publicacion(
                         id_usuario = -1,
@@ -37,6 +43,15 @@ class ConnectraApplication : Application() {
                     ),
                     imagenes = emptyList()
                 )
+
+                // Fuerza la creación de la tabla de comentarios
+                database.comentarioDao().getComentariosRaizPorPublicacion(-1)
+
+                // Fuerza la creación de la tabla de votos
+                database.votoDao().getVotoPublicacion(-1, -1)
+
+                // Fuerza la creación de la tabla de favoritos
+                database.favoritoDao().getFavorito(-1, -1)
             } catch (e: Exception) {
                 // No se hace nada xd
             }

@@ -7,14 +7,28 @@ import androidx.room.RoomDatabase
 import com.example.connectra.data.model.Usuario
 import com.example.connectra.data.model.Publicacion
 import com.example.connectra.data.model.Imagen
+import com.example.connectra.data.model.Comentario
+import com.example.connectra.data.model.Voto
+import com.example.connectra.data.model.Favorito
 
 
-@Database(entities = [Usuario::class, Publicacion::class, Imagen::class], version = 1)
+
+@Database(entities = [
+    Usuario::class,
+    Publicacion::class,
+    Imagen::class,
+    Comentario::class,
+    Voto::class,
+    Favorito::class
+], version = 1)
 abstract class AppDatabase : RoomDatabase() {
 
     // Lista DAOs
     abstract fun userDao(): UsuarioDao
     abstract fun publicacionDao(): PublicacionDao
+    abstract fun comentarioDao(): ComentarioDao
+    abstract fun votoDao(): VotoDao
+    abstract fun favoritoDao(): FavoritoDao
 
     companion object {
         @Volatile

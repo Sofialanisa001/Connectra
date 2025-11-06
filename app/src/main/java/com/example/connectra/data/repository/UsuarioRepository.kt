@@ -4,10 +4,9 @@ import com.example.connectra.data.local.UsuarioDao
 import com.example.connectra.data.model.Usuario
 import java.security.MessageDigest
 
-// Puente entre la bd y el ViewModel
 class UsuarioRepository(private val userDao: UsuarioDao) {
 
-    // Metodo para registrar un usuario en la base de datos
+    // Registrar un usuario en la base de datos
     suspend fun registerUserInLocalDB(usuario: Usuario) {
         // Crea una copia del usuario pero con la contrasena hasheada
         val usuarioConPassHasheada = usuario.copy(

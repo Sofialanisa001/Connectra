@@ -1,0 +1,38 @@
+package com.example.connectra.data.model
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.PrimaryKey
+
+@Entity(
+    tableName = "votos",
+    foreignKeys = [
+        ForeignKey(
+            entity = Usuario::class,
+            parentColumns = ["id_usuario"],
+            childColumns = ["id_usuario"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = Publicacion::class,
+            parentColumns = ["id_publicacion"],
+            childColumns = ["id_publicacion"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = Comentario::class,
+            parentColumns = ["id_comentario"],
+            childColumns = ["id_comentario"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ]
+)
+data class Voto(
+    @PrimaryKey(autoGenerate = true)
+    val id_voto: Int = 0,
+    val id_usuario: Int,
+    val id_publicacion: Int?,
+    val id_comentario: Int?,
+    val tipo: String, // "LIKE" o "DISLIKE"
+    val estado: String // "ACTIVO" o "INACTIVO"
+)

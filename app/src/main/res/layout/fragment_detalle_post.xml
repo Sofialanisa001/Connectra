@@ -126,16 +126,25 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="12dp" />
 
+            <!-- Descripcion Post -->
+            <TextView
+                android:id="@+id/DescripcionPost"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/description_post"
+                android:textSize="16sp"
+                android:textColor="@color/text"
+                android:layout_marginBottom="12dp" />
+
             <!-- Imagen del post -->
-            <ImageView
-                android:id="@+id/PostImagen"
+            <androidx.viewpager2.widget.ViewPager2
+                android:id="@+id/viewPagerDetalle"
                 android:layout_width="match_parent"
                 android:layout_height="350dp"
-                android:scaleType="centerCrop"
-                android:src="@mipmap/image_post_2_foreground"
                 android:background="@drawable/background_with_border"
                 android:clipToOutline="true"
-                android:layout_marginBottom="12dp" />
+                android:layout_marginBottom="8dp"
+                android:visibility="gone" />
 
             <!-- Descripcion foto -->
             <TextView
@@ -148,15 +157,20 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="12dp" />
 
-            <!-- Descripcion Post -->
+            <!-- Contador fotos -->
             <TextView
-                android:id="@+id/DescripcionPost"
-                android:layout_width="match_parent"
+                android:id="@+id/tvImageCounterDetalle"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/description_post"
-                android:textSize="16sp"
-                android:textColor="@color/text"
-                android:layout_marginBottom="12dp" />
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/background_border_interacciones"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"
+                android:textColor="@color/gray"
+                android:textSize="14sp"
+                android:visibility="gone"
+                tools:text="1 / 3" />
 
             <!-- Barra de interacción -->
             <LinearLayout
@@ -176,6 +190,7 @@
 
                     <!-- Like -->
                     <LinearLayout
+                        android:id="@+id/likeContainer"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
@@ -203,6 +218,7 @@
 
                     <!-- Dislike -->
                     <LinearLayout
+                        android:id="@+id/dislikeContainer"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
@@ -230,6 +246,7 @@
 
                     <!-- Comentario -->
                     <LinearLayout
+                        android:id="@+id/commentButtonContainer"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
@@ -274,6 +291,7 @@
 
             <!-- Input para comentar -->
             <LinearLayout
+                android:id="@+id/commentInputContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"

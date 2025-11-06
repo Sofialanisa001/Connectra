@@ -14,11 +14,25 @@ interface UsuarioDao {
     suspend fun insertUsuario(usuario: Usuario)
 
     // Login de un usuario
-    @Query("SELECT * FROM usuarios WHERE correo = :email AND contrasena = :hashedPassword LIMIT 1")
+    @Query("""
+        SELECT 
+            id_usuario, correo, contrasena, nombre, apellido_paterno, 
+            apellido_materno, alias, telefono, direccion, avatar
+        FROM usuarios 
+        WHERE correo = :email AND contrasena = :hashedPassword 
+        LIMIT 1
+    """)
     suspend fun findUsuarioByCredentials(email: String, hashedPassword: String): Usuario?
 
     // Obtener usuario logueado
-    @Query("SELECT * FROM usuarios WHERE id_usuario = :id LIMIT 1")
+    @Query("""
+        SELECT 
+            id_usuario, correo, contrasena, nombre, apellido_paterno, 
+            apellido_materno, alias, telefono, direccion, avatar
+        FROM usuarios 
+        WHERE id_usuario = :id 
+        LIMIT 1
+    """)
     suspend fun findUsuarioById(id: Int): Usuario?
 
     // Actualizar usuario

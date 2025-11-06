@@ -35,7 +35,10 @@ interface PublicacionDao {
     // Posts
     @Transaction
     @Query("""
-        SELECT * FROM publicaciones 
+        SELECT 
+            id_publicacion, id_usuario, titulo, descripcion, 
+            estado, fecha_creacion, fecha_modificacion
+        FROM publicaciones 
         WHERE estado = 'PUBLICADO' 
         ORDER BY fecha_creacion DESC
     """)
@@ -44,7 +47,10 @@ interface PublicacionDao {
     // Busqueda posts
     @Transaction
     @Query("""
-        SELECT P.* FROM publicaciones P
+        SELECT 
+            P.id_publicacion, P.id_usuario, P.titulo, P.descripcion, 
+            P.estado, P.fecha_creacion, P.fecha_modificacion
+        FROM publicaciones P
         JOIN usuarios U ON P.id_usuario = U.id_usuario
         WHERE P.estado = 'PUBLICADO' AND (
             P.titulo LIKE '%' || :query || '%' OR
@@ -53,4 +59,15 @@ interface PublicacionDao {
         )
     """)
     suspend fun buscarPublicacionesConDetalles(query: String): List<PublicacionConDetalles>
+
+    // Publicacion con detalles por id
+    @Transaction
+    @Query("""
+        SELECT 
+            id_publicacion, id_usuario, titulo, descripcion, 
+            estado, fecha_creacion, fecha_modificacion
+        FROM publicaciones 
+        WHERE id_publicacion = :publicacionId
+    """)
+    suspend fun getPublicacionConDetallesPorId(publicacionId: Int): PublicacionConDetalles?
 }

@@ -21,4 +21,9 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao) {
     suspend fun buscarPublicaciones(query: String): List<PublicacionConDetalles> {
         return publicacionDao.buscarPublicacionesConDetalles(query)
     }
+
+    // Obtiene una publicación por su ID
+    suspend fun getPublicacionPorId(publicacionId: Int): PublicacionConDetalles? {
+        return publicacionDao.getPublicacionConDetallesPorId(publicacionId)
+    }
 }
