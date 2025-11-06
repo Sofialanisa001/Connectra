@@ -221,7 +221,7 @@ class PostAdapter(
                         // Llama a la función de dialog (que también debes actualizar)
                         showPublicarDialogPublicar(context = view.context, post = pubConDetalles)
                     } else {
-                        showEliminarDialog(view.context)
+                        showEliminarDialog(view.context, pubConDetalles)
                     }
                 }
 
@@ -241,7 +241,7 @@ class PostAdapter(
 
     }
 
-    private fun showEliminarDialog(context: Context) {
+    private fun showEliminarDialog(context: Context, post: PublicacionConDetalles) {
         val dialogView = LayoutInflater.from(context)
             .inflate(R.layout.dialog_eliminar_my_post, null)
 
@@ -265,7 +265,8 @@ class PostAdapter(
         }
 
         btnEliminar.setOnClickListener {
-            dialog.dismiss() // cerrar al eliminar
+            onMenuOptionClick?.invoke(post, R.id.btnEliminar)
+            dialog.dismiss()
         }
 
         dialog.show()

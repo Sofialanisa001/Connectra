@@ -21,7 +21,7 @@ data class Publicacion(
     val id_usuario: Int,
     val titulo: String,
     val descripcion: String?,
-    val estado: String, // "PUBLICADO" o "BORRADOR"
+    val estado: String, // "PUBLICADO", "BORRADOR", "ELIMINADO"
     val fecha_creacion: String,
     val fecha_modificacion: String?
 )

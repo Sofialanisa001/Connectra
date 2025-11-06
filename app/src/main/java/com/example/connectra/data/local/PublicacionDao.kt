@@ -71,4 +71,32 @@ interface PublicacionDao {
         WHERE id_publicacion = :publicacionId
     """)
     suspend fun getPublicacionConDetallesPorId(publicacionId: Int): PublicacionConDetalles?
+
+    // Obtiene publicaciones del usuario logueado
+    @Transaction
+    @Query("""
+        SELECT 
+            id_publicacion, id_usuario, titulo, descripcion, 
+            estado, fecha_creacion, fecha_modificacion
+        FROM publicaciones 
+        WHERE id_usuario = :usuarioId AND estado = 'PUBLICADO' 
+        ORDER BY fecha_creacion DESC
+    """)
+    suspend fun getPublicacionesPorUsuario(usuarioId: Int): List<PublicacionConDetalles>
+
+    // Eliminar publicacion
+    @Query("""
+        UPDATE publicaciones 
+        SET estado = :nuevoEstado, fecha_modificacion = :timestamp 
+        WHERE id_publicacion = :publicacionId
+    """)
+    suspend fun actualizarEstadoPublicacion(publicacionId: Int, nuevoEstado: String, timestamp: String)
+
+    // Eliminar fotos de una publicacion
+    @Query("""
+        UPDATE imagenes 
+        SET estado = :nuevoEstado, fecha_modificacion = :timestamp 
+        WHERE id_publicacion = :publicacionId
+    """)
+    suspend fun actualizarEstadoImagenes(publicacionId: Int, nuevoEstado: String, timestamp: String)
 }

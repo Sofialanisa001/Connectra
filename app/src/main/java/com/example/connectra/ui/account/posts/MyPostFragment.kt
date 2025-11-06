@@ -1,5 +1,6 @@
 package com.example.connectra.ui.account.posts
 
+import android.content.Context
 import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment
@@ -10,6 +11,8 @@ import com.example.connectra.ui.common.PostAdapter
 import android.widget.Toast
 import androidx.navigation.fragment.findNavController
 import com.example.connectra.ui.main.MainActivity
+import androidx.fragment.app.viewModels
+import com.example.connectra.ConnectraApplication
 
 class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
 
@@ -18,16 +21,52 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
 
     private lateinit var postAdapter: PostAdapter
 
+    private val myPostViewModel: MyPostViewModel by viewModels {
+        val application = requireActivity().application as ConnectraApplication
+
+        val sharedPrefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
+        val loggedInUserId = sharedPrefs.getInt("LOGGED_IN_USER_ID", -1)
+
+        MyPostViewModelFactory(
+            application.publicacionRepository,
+            application.votoRepository,
+            application.favoritoRepository,
+            application.comentarioRepository,
+            loggedInUserId
+        )
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMyPostsBinding.bind(view)
 
         setupRecyclerView()
+        observeViewModel()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        myPostViewModel.refrescarPublicaciones()
+    }
+
+    private fun observeViewModel() {
+        myPostViewModel.publicaciones.observe(viewLifecycleOwner) { misPublicaciones ->
+            postAdapter.submitList(misPublicaciones)
+        }
+
+        myPostViewModel.error.observe(viewLifecycleOwner) { error ->
+            if (error != null) {
+                Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        myPostViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
+            // Spiner
+        }
     }
 
     private fun setupRecyclerView() {
         postAdapter = PostAdapter(
-
             onPostClick = { pubConDetalles ->
                 val mainNavController = requireActivity()
                     .supportFragmentManager
@@ -39,17 +78,26 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
                 }
                 mainNavController?.navigate(R.id.detallePostFragment, bundle)
             },
-            onLikeClick = {  },
-            onDislikeClick = { },
-            onFavoriteClick = {  },
-            onCommentClick = { },
+
+            onLikeClick = { publicacionId ->
+                myPostViewModel.togglePostVoto(publicacionId, "LIKE")
+            },
+            onDislikeClick = { publicacionId ->
+                myPostViewModel.togglePostVoto(publicacionId, "DISLIKE")
+            },
+            onFavoriteClick = { publicacionId ->
+                myPostViewModel.togglePostFavorito(publicacionId)
+            },
+            onCommentClick = { publicacionId ->
+            },
+
             onMenuOptionClick = { pubConDetalles, itemId ->
                 when(itemId) {
                     R.id.btnEditar -> {
                         (requireActivity() as MainActivity).openEditPostActivity()
                     }
                     R.id.btnEliminar -> {
-                        Toast.makeText(requireContext(), "Eliminar: ${pubConDetalles.publicacion.titulo}", Toast.LENGTH_SHORT).show()
+                        myPostViewModel.eliminarPublicacion(pubConDetalles.publicacion.id_publicacion)
                     }
                 }
             },
