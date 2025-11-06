@@ -1,11 +1,15 @@
 package com.example.connectra.ui.account.favorite
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.connectra.ConnectraApplication
 import com.example.connectra.R
 import com.example.connectra.databinding.FragmentFavoritesBinding
 import com.example.connectra.ui.common.PostAdapter
@@ -18,6 +22,23 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
 
     private var isFilterVisible = false
 
+    private lateinit var postAdapter: PostAdapter
+
+    private val favoritesViewModel: FavoritesViewModel by viewModels {
+        val application = requireActivity().application as ConnectraApplication
+
+        val sharedPrefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
+        val loggedInUserId = sharedPrefs.getInt("LOGGED_IN_USER_ID", -1)
+
+        FavoritesViewModelFactory(
+            application.publicacionRepository,
+            application.votoRepository,
+            application.favoritoRepository,
+            application.comentarioRepository,
+            loggedInUserId
+        )
+    }
+
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -27,36 +48,78 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
         binding.filterOverlay.visibility = View.GONE
         isFilterVisible = false
 
+        binding.searchInput.setText("")
+        binding.filterUserInput.setText("")
+        binding.filterUserInput.visibility = View.GONE
+
         setupRecyclerView()
         setupFilterToggle()
         setupSearchActions()
+        observeViewModel()
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        if (_binding != null) {
+            binding.searchInput.setText("")
+            binding.filterUserInput.setText("")
+            binding.filterUserInput.visibility = View.GONE
+
+            binding.filterByDate.isChecked = true
+            binding.orderDesc.isChecked = true
+        }
+
+        favoritesViewModel.refrescarPublicaciones()
+    }
+
+    private fun observeViewModel() {
+        favoritesViewModel.publicaciones.observe(viewLifecycleOwner) { favoritas ->
+            postAdapter.submitList(favoritas)
+        }
+
+        favoritesViewModel.error.observe(viewLifecycleOwner) { error ->
+            if (error != null) {
+                Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        favoritesViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
+            // Spinner
+        }
     }
 
     private fun setupRecyclerView() {
-        val adapter = PostAdapter(
+        postAdapter = PostAdapter(
             onPostClick = { pubConDetalles ->
                 val mainNavController = requireActivity()
                     .supportFragmentManager
                     .findFragmentById(R.id.nav_host_fragment)
                     ?.findNavController()
 
-                // Pasa el ID real usando un Bundle
                 val bundle = Bundle().apply {
                     putInt("publicacionId", pubConDetalles.publicacion.id_publicacion)
                 }
                 mainNavController?.navigate(R.id.detallePostFragment, bundle)
             },
-            onLikeClick = {  },
-            onDislikeClick = { },
-            onFavoriteClick = {  },
-            onCommentClick = { },
+            onLikeClick = { publicacionId ->
+                favoritesViewModel.togglePostVoto(publicacionId, "LIKE")
+            },
+            onDislikeClick = { publicacionId ->
+                favoritesViewModel.togglePostVoto(publicacionId, "DISLIKE")
+            },
+            onFavoriteClick = { publicacionId ->
+                favoritesViewModel.togglePostFavorito(publicacionId)
+            },
+            onCommentClick = { publicacionId ->
+            },
             showMenu = false,
             showFavorite = true,
             showInteractions = true
         )
 
         binding.postsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
-        binding.postsRecyclerView.adapter = adapter
+        binding.postsRecyclerView.adapter = postAdapter
     }
 
     private fun setupFilterToggle() {
@@ -72,18 +135,28 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
         }
 
         binding.applyFilterButton.setOnClickListener {
-            openBusquedaFavoritos()
+            openBusquedaFavoritos(useFilters = true)
         }
+
+        binding.filterTypeGroup.setOnCheckedChangeListener { group, checkedId ->
+            if (checkedId == R.id.filter_by_user) {
+                binding.filterUserInput.visibility = View.VISIBLE
+            } else {
+                binding.filterUserInput.visibility = View.GONE
+                binding.filterUserInput.setText("")
+            }
+        }
+
     }
 
     private fun setupSearchActions() {
         binding.searchIcon.setOnClickListener {
-            openBusquedaFavoritos()
+            openBusquedaFavoritos(useFilters = false)
         }
 
         binding.searchInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                openBusquedaFavoritos()
+                openBusquedaFavoritos(useFilters = false)
                 true
             } else false
         }
@@ -96,9 +169,50 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
         binding.postsRecyclerView.isEnabled = true
     }
 
-    private fun openBusquedaFavoritos() {
+    private fun openBusquedaFavoritos(useFilters: Boolean) {
         val intent = Intent(requireContext(), BusquedaFavoritosActivity::class.java)
+
+        val query = binding.searchInput.text.toString().trim()
+        var aliasQuery = ""
+        var orderBy = "fecha"
+        var sortOrder = "DESC"
+
+        if (useFilters) {
+            aliasQuery = binding.filterUserInput.text.toString().trim()
+
+            orderBy = when (binding.filterTypeGroup.checkedRadioButtonId) {
+                R.id.filter_by_title -> "titulo"
+                R.id.filter_by_user -> "usuario"
+                else -> "fecha"
+            }
+
+            sortOrder = when (binding.sortOrderGroup.checkedRadioButtonId) {
+                R.id.order_asc -> "ASC"
+                else -> "DESC"
+            }
+        } else {
+            orderBy = "fecha"
+            sortOrder = "DESC"
+            aliasQuery = ""
+        }
+
+        if (orderBy == "titulo" && query.isEmpty()) {
+            Toast.makeText(requireContext(), "Debes escribir un título para buscar", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (orderBy == "usuario" && aliasQuery.isEmpty()) {
+            Toast.makeText(requireContext(), "Debes escribir un usuario para buscar", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        intent.putExtra("QUERY", query)
+        intent.putExtra("ALIAS_QUERY", aliasQuery)
+        intent.putExtra("ORDER_BY", orderBy)
+        intent.putExtra("SORT_ORDER", sortOrder)
+
         startActivity(intent)
+        hideFilter()
     }
 
     override fun onDestroyView() {

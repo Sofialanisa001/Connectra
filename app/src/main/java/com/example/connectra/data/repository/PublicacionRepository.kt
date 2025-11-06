@@ -47,4 +47,15 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao) {
         // Marca todas sus imágenes como "ELIMINADO"
         publicacionDao.actualizarEstadoImagenes(publicacionId, "ELIMINADO", timestamp)
     }
+
+    // Publicaciones favs
+    suspend fun getPublicacionesFavoritas(
+        usuarioId: Int,
+        query: String,
+        aliasQuery: String,
+        orderBy: String,
+        sortOrder: String
+    ): List<PublicacionConDetalles> {
+        return publicacionDao.getPublicacionesFavoritas(usuarioId, query, aliasQuery, orderBy, sortOrder)
+    }
 }

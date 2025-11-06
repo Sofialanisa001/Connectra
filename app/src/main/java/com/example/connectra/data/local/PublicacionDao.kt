@@ -99,4 +99,53 @@ interface PublicacionDao {
         WHERE id_publicacion = :publicacionId
     """)
     suspend fun actualizarEstadoImagenes(publicacionId: Int, nuevoEstado: String, timestamp: String)
+
+    // Publicaciones favs
+    @Transaction
+    @Query("""
+        SELECT 
+            P.id_publicacion, P.id_usuario, P.titulo, P.descripcion, 
+            P.estado, P.fecha_creacion, P.fecha_modificacion
+        FROM publicaciones P
+        INNER JOIN favoritos F ON P.id_publicacion = F.id_publicacion
+        INNER JOIN usuarios U ON P.id_usuario = U.id_usuario
+        WHERE 
+            F.id_usuario = :usuarioId AND F.estado = 'ACTIVO' 
+            AND P.estado = 'PUBLICADO'
+            AND (
+                (:orderBy = 'fecha' AND (
+                    :query = '' 
+                    OR
+                    (:query != '' AND (
+                        P.titulo LIKE '%' || :query || '%' OR 
+                        P.descripcion LIKE '%' || :query || '%' OR 
+                        U.alias LIKE '%' || :query || '%'
+                    ))
+                ))
+                OR
+                (:orderBy = 'titulo' AND P.titulo LIKE '%' || :query || '%')
+                OR
+                (:orderBy = 'usuario' AND (
+                   (:query = '' AND U.alias LIKE '%' || :aliasQuery || '%')
+                    OR
+                    (:query != '' AND 
+                        (P.titulo LIKE '%' || :query || '%' OR P.descripcion LIKE '%' || :query || '%') AND
+                        (U.alias LIKE '%' || :aliasQuery || '%')
+                    )
+                ))
+            )
+        ORDER BY 
+            CASE WHEN (:orderBy = 'fecha' OR :orderBy = 'usuario') AND :sortOrder = 'ASC' THEN P.fecha_creacion END ASC,
+            CASE WHEN (:orderBy = 'fecha' OR :orderBy = 'usuario') AND :sortOrder = 'DESC' THEN P.fecha_creacion END DESC,
+            
+            CASE WHEN :orderBy = 'titulo' AND :sortOrder = 'ASC' THEN P.titulo END ASC,
+            CASE WHEN :orderBy = 'titulo' AND :sortOrder = 'DESC' THEN P.titulo END DESC
+    """)
+    suspend fun getPublicacionesFavoritas(
+        usuarioId: Int,
+        query: String,
+        aliasQuery: String,
+        orderBy: String,
+        sortOrder: String
+    ): List<PublicacionConDetalles>
 }

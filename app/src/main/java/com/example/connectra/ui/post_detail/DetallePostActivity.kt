@@ -14,8 +14,12 @@ class DetallePostActivity : AppCompatActivity() {
         setContentView(R.layout.activity_detalle_post)
 
         if (savedInstanceState == null) {
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.container_detalle_post, DetallePostFragment())
+            val fragment = DetallePostFragment()
+
+            fragment.arguments = intent.extras
+
+           supportFragmentManager.beginTransaction()
+                .replace(R.id.container_detalle_post, fragment)
                 .commit()
         }
 
