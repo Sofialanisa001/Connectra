@@ -13,6 +13,7 @@ import androidx.navigation.fragment.findNavController
 import com.example.connectra.ui.main.MainActivity
 import androidx.fragment.app.viewModels
 import com.example.connectra.ConnectraApplication
+import android.content.Intent
 
 class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
 
@@ -94,7 +95,9 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
             onMenuOptionClick = { pubConDetalles, itemId ->
                 when(itemId) {
                     R.id.btnEditar -> {
-                        (requireActivity() as MainActivity).openEditPostActivity()
+                        val intent = Intent(requireContext(), EditPostActivity::class.java)
+                        intent.putExtra("publicacionId", pubConDetalles.publicacion.id_publicacion)
+                        startActivity(intent)
                     }
                     R.id.btnEliminar -> {
                         myPostViewModel.eliminarPublicacion(pubConDetalles.publicacion.id_publicacion)

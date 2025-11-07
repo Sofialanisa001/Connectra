@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Transaction
 import androidx.room.Query
+import androidx.room.Update
 import com.example.connectra.data.model.Imagen
 import com.example.connectra.data.model.Publicacion
 import com.example.connectra.data.model.PublicacionConDetalles
@@ -160,4 +161,34 @@ interface PublicacionDao {
         ORDER BY fecha_creacion DESC
     """)
     suspend fun getBorradoresPorUsuario(usuarioId: Int): List<PublicacionConDetalles>
+
+    // Actualizar publicacion
+    @Update
+    suspend fun updatePublicacionEntidad(publicacion: Publicacion)
+
+    // Imagenes activas por publicacion
+    @Query("SELECT id_imagen FROM imagenes WHERE id_publicacion = :publicacionId AND estado = 'ACTIVO'") // <-- NUEVO
+    suspend fun getImagenIdsPorPublicacion(publicacionId: Int): List<Int>
+
+    // Actualiza estado de imagenes por ids
+    @Query("UPDATE imagenes SET estado = :estado, fecha_modificacion = :timestamp WHERE id_imagen IN (:ids)") // <-- NUEVO
+    suspend fun actualizarEstadoImagenesPorIds(estado: String, timestamp: String, ids: List<Int>)
+
+    // Actualiza estado de publicacion
+    @Query("""
+    UPDATE imagenes
+    SET 
+        imagen = :nuevaImagen,
+        descripcion = :nuevaDescripcion,
+        estado = :nuevoEstado,
+        fecha_modificacion = :fechaModificacion
+    WHERE id_imagen = :idImagen
+""")
+    suspend fun actualizarImagenIndividual(
+        idImagen: Int,
+        nuevaImagen: ByteArray,
+        nuevaDescripcion: String?,
+        nuevoEstado: String,
+        fechaModificacion: String
+    )
 }

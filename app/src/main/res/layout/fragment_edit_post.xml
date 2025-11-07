@@ -139,6 +139,18 @@
                 android:scrollHorizontally="false"
                 android:layout_marginBottom="12dp" />
 
+            <!-- Error titulo -->
+            <TextView
+                android:id="@+id/textErrorTitulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="23dp"
+                android:paddingEnd="23dp"
+                android:textColor="@android:color/holo_red_dark"
+                android:textSize="14sp"
+                android:visibility="gone"
+                android:text="El título no puede estar vacío"
+                android:layout_marginBottom="20dp"/>
 
             <!-- Descripcion -->
             <EditText

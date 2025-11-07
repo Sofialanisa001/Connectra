@@ -12,8 +12,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.connectra.R
 
 data class FotoItem(
+    val id_imagen: Int = 0,
     val bitmap: Bitmap,
-    var descripcion: String? = null
+    var descripcion: String? = null,
+    val fecha_creacion: String = ""
 )
 
 class FotoPostAdapter(

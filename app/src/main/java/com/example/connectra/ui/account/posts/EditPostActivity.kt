@@ -20,8 +20,12 @@ class EditPostActivity : AppCompatActivity() {
         setContentView(R.layout.activity_edit_post)
 
         if (savedInstanceState == null) {
+            val fragment = EditPostFragment()
+
+            fragment.arguments = intent.extras
+
             supportFragmentManager.beginTransaction()
-                .replace(R.id.editPostContainer, EditPostFragment())
+                .replace(R.id.editPostContainer, fragment)
                 .commit()
         }
 
