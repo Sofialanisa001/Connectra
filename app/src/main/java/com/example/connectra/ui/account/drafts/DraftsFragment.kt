@@ -13,6 +13,7 @@ import com.example.connectra.ui.main.MainActivity
 import androidx.fragment.app.viewModels
 import com.example.connectra.ConnectraApplication
 import android.content.Context
+import android.content.Intent
 
 class DraftsFragment : Fragment(R.layout.fragment_drafts) {
 
@@ -48,7 +49,9 @@ class DraftsFragment : Fragment(R.layout.fragment_drafts) {
     private fun setupRecyclerView() {
         postAdapter = PostAdapter(
             onPostClick = { pubConDetalles ->
-                (requireActivity() as MainActivity).openEditDraftActivity()
+                val intent = Intent(requireContext(), EditDraftActivity::class.java)
+                intent.putExtra("publicacionId", pubConDetalles.publicacion.id_publicacion)
+                (activity as? MainActivity)?.openEditDraftActivity(intent)
             },
             onLikeClick = {  },
             onDislikeClick = { },
@@ -70,7 +73,9 @@ class DraftsFragment : Fragment(R.layout.fragment_drafts) {
                 draftsViewModel.publicarBorrador(pubConDetalles)
             },
             onEditDraft = { pubConDetalles ->
-                (requireActivity() as MainActivity).openEditDraftActivity()
+                val intent = Intent(requireContext(), EditDraftActivity::class.java)
+                intent.putExtra("publicacionId", pubConDetalles.publicacion.id_publicacion)
+                (activity as? MainActivity)?.openEditDraftActivity(intent)
             }
         )
 

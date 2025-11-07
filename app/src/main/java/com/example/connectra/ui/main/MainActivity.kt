@@ -101,8 +101,7 @@ class MainActivity : AppCompatActivity() {
         editPostLauncher.launch(intent)
     }
 
-    fun openEditDraftActivity() {
-        val intent = Intent(this, EditDraftActivity::class.java)
+    fun openEditDraftActivity(intent: Intent) {
         editPostLauncher.launch(intent)
     }
 

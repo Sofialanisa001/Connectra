@@ -20,8 +20,12 @@ class EditDraftActivity : AppCompatActivity() {
         setContentView(R.layout.activity_edit_draft)
 
         if (savedInstanceState == null) {
+            val fragment = EditDraftFragment()
+
+            fragment.arguments = intent.extras
+
             supportFragmentManager.beginTransaction()
-                .replace(R.id.editDraftContainer, EditDraftFragment())
+                .replace(R.id.editDraftContainer, fragment)
                 .commit()
         }
 
