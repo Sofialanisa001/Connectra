@@ -155,8 +155,6 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
         createPostViewModel.creationStatus.observe(viewLifecycleOwner) { result ->
             when (result) {
                 is PostCreationResult.Success -> {
-                    // Navega al feed o a "Mis Publicaciones"
-                    navegarPostCreado()
                 }
                 is PostCreationResult.Error -> {
                     Toast.makeText(requireContext(), "Error: ${result.message}", Toast.LENGTH_LONG).show()
@@ -215,11 +213,10 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
     }
 
     // Valida el campo
-    private fun guardarPost(estado: String) { // "PUBLICADO" o "BORRADOR"
+    private fun guardarPost(estado: String) {
         val titulo = binding.inputTitulo.text.toString().trim()
         val descripcion = binding.inputDescripcion.text.toString().trim().ifEmpty { null }
 
-        // Validación
         if (titulo.isEmpty()) {
             binding.textErrorTitulo.visibility = View.VISIBLE
             binding.textErrorTitulo.text = "El título no puede estar vacío"
@@ -233,18 +230,14 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
             return
         }
 
-        // Mueve la conversión de Bitmaps a un hilo de fondo
+        // Mueve la conversión a un hilo de fondo
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val listaImagenesBytes = listaFotos.map { fotoItem ->
-                // Convierte Bitmap a ByteArray (PNG)
                 val outputStream = ByteArrayOutputStream()
                 fotoItem.bitmap.compress(Bitmap.CompressFormat.PNG, 90, outputStream)
-                val bytes = outputStream.toByteArray()
-                // Retorna el Pair<ByteArray, String?> que el ViewModel espera
-                Pair(bytes, fotoItem.descripcion)
+                Pair(outputStream.toByteArray(), fotoItem.descripcion)
             }
 
-            // Llama al ViewModel
             launch(Dispatchers.Main) {
                 createPostViewModel.crearPublicacion(
                     idUsuario = currentUserId,
@@ -253,9 +246,13 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
                     estado = estado,
                     listaImagenes = listaImagenesBytes
                 )
+
+                // Navegar según el estado
+                navegarSegunEstado(estado)
             }
         }
     }
+
 
     // Diálogos
     private fun mostrarDialogSalir() {
@@ -312,12 +309,29 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
         dialog.show()
     }
 
-    private fun navegarPostCreado() {
+    private fun navegarSegunEstado(estado: String) {
         val navOptions = NavOptions.Builder()
-            .setPopUpTo(R.id.feedFragment, false) // Vuelve al feed
+            .setPopUpTo(R.id.nav_main, false)
             .build()
-        findNavController().navigate(R.id.feedFragment, null, navOptions)
+
+        when (estado) {
+            "BORRADOR" -> {
+                findNavController().navigate(
+                    R.id.accountFragment,
+                    bundleOf("startTab" to "drafts"),
+                    navOptions
+                )
+            }
+            "PUBLICADO" -> {
+                findNavController().navigate(
+                    R.id.feedFragment,
+                    null,
+                    navOptions
+                )
+            }
+        }
     }
+
 
     // Permisos y Helpers
     private fun solicitarPermisos() {

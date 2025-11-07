@@ -148,4 +148,16 @@ interface PublicacionDao {
         orderBy: String,
         sortOrder: String
     ): List<PublicacionConDetalles>
+
+    // Obtener borradores
+    @Transaction
+    @Query("""
+        SELECT 
+            id_publicacion, id_usuario, titulo, descripcion, 
+            estado, fecha_creacion, fecha_modificacion
+        FROM publicaciones 
+        WHERE id_usuario = :usuarioId AND estado = 'BORRADOR' 
+        ORDER BY fecha_creacion DESC
+    """)
+    suspend fun getBorradoresPorUsuario(usuarioId: Int): List<PublicacionConDetalles>
 }

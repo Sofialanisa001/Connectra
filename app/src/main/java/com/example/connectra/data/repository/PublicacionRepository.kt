@@ -58,4 +58,15 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao) {
     ): List<PublicacionConDetalles> {
         return publicacionDao.getPublicacionesFavoritas(usuarioId, query, aliasQuery, orderBy, sortOrder)
     }
+
+    // Publicar borrador
+    suspend fun publicarBorrador(publicacionId: Int) {
+        val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
+        publicacionDao.actualizarEstadoPublicacion(publicacionId, "PUBLICADO", timestamp)
+    }
+
+    // Obtener borradores
+    suspend fun getBorradoresPorUsuario(usuarioId: Int): List<PublicacionConDetalles> {
+        return publicacionDao.getBorradoresPorUsuario(usuarioId)
+    }
 }

@@ -10,24 +10,45 @@ import com.example.connectra.ui.common.PostAdapter
 import android.widget.Toast
 import androidx.navigation.fragment.findNavController
 import com.example.connectra.ui.main.MainActivity
-
+import androidx.fragment.app.viewModels
+import com.example.connectra.ConnectraApplication
+import android.content.Context
 
 class DraftsFragment : Fragment(R.layout.fragment_drafts) {
 
     private var _binding: FragmentMyPostsBinding? = null
     private val binding get() = _binding!!
 
+    private lateinit var postAdapter: PostAdapter
+
+    private val draftsViewModel: DraftsViewModel by viewModels {
+        val application = requireActivity().application as ConnectraApplication
+        val sharedPrefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
+        val loggedInUserId = sharedPrefs.getInt("LOGGED_IN_USER_ID", -1)
+
+        DraftsViewModelFactory(
+            application.publicacionRepository,
+            loggedInUserId
+        )
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentMyPostsBinding.bind(view)
 
         setupRecyclerView()
+        observeViewModel()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        draftsViewModel.cargarBorradores()
     }
 
     private fun setupRecyclerView() {
-        val adapter = PostAdapter(
+        postAdapter = PostAdapter(
             onPostClick = { pubConDetalles ->
+                (requireActivity() as MainActivity).openEditDraftActivity()
             },
             onLikeClick = {  },
             onDislikeClick = { },
@@ -36,7 +57,8 @@ class DraftsFragment : Fragment(R.layout.fragment_drafts) {
             onMenuOptionClick = { pubConDetalles, itemId ->
                 when(itemId) {
                     R.id.btnEliminar -> {
-                        Toast.makeText(requireContext(), "Eliminar: ${pubConDetalles.publicacion.titulo}", Toast.LENGTH_SHORT).show()
+                        draftsViewModel.eliminarBorrador(pubConDetalles)
+                        Toast.makeText(requireContext(), "Borrador eliminado", Toast.LENGTH_SHORT).show()
                     }
                 }
             },
@@ -45,18 +67,31 @@ class DraftsFragment : Fragment(R.layout.fragment_drafts) {
             showInteractions = false,
             showPublishOption = true,
             onPublish = { pubConDetalles ->
-                // draftsViewModel.publicarBorrador(pubConDetalles)
-                findNavController().navigate(R.id.myPostFragment)
+                draftsViewModel.publicarBorrador(pubConDetalles)
             },
             onEditDraft = { pubConDetalles ->
-                // (requireActivity() as MainActivity).openEditDraftActivity(pubConDetalles.publicacion.id_publicacion)
                 (requireActivity() as MainActivity).openEditDraftActivity()
             }
         )
 
-
         binding.myPostsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
-        binding.myPostsRecyclerView.adapter = adapter
+        binding.myPostsRecyclerView.adapter = postAdapter
+    }
+
+    private fun observeViewModel() {
+        draftsViewModel.borradores.observe(viewLifecycleOwner) { borradores ->
+            postAdapter.submitList(borradores)
+        }
+
+        draftsViewModel.error.observe(viewLifecycleOwner) { error ->
+            if (error != null) {
+                Toast.makeText(requireContext(), error, Toast.LENGTH_LONG).show()
+            }
+        }
+
+        draftsViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
+            // Spinner
+        }
     }
 
     override fun onDestroyView() {

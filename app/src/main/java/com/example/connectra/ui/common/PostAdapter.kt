@@ -202,8 +202,7 @@ class PostAdapter(
 
                 btnPublicar.setOnClickListener {
                     popupWindow.dismiss()
-                    // Llama a la función de dialog (que también debes actualizar)
-                    showEliminarDialogPublicar(context = view.context, post = pubConDetalles)
+                    showPublicarDialogPublicar(context = view.context, post = pubConDetalles)
                 }
 
                 btnEditar.setOnClickListener {
@@ -218,8 +217,7 @@ class PostAdapter(
                 btnEliminar.setOnClickListener {
                     popupWindow.dismiss()
                     if (showPublishOption) {
-                        // Llama a la función de dialog (que también debes actualizar)
-                        showPublicarDialogPublicar(context = view.context, post = pubConDetalles)
+                        showEliminarDialogPublicar(context = view.context, post = pubConDetalles)
                     } else {
                         showEliminarDialog(view.context, pubConDetalles)
                     }
@@ -297,6 +295,7 @@ class PostAdapter(
         }
 
         btnEliminar.setOnClickListener {
+            onMenuOptionClick?.invoke(post, R.id.btnEliminar)
             dialog.dismiss() // cerrar al eliminar
         }
 
