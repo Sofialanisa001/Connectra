@@ -97,9 +97,7 @@ class MainActivity : AppCompatActivity() {
 
     }
 
-    // Función pública para abrir EditPostActivity desde cualquier fragmento
-    fun openEditPostActivity() {
-        val intent = Intent(this, EditPostActivity::class.java)
+    fun openEditPostActivity(intent: Intent) {
         editPostLauncher.launch(intent)
     }
 

@@ -97,7 +97,7 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
                     R.id.btnEditar -> {
                         val intent = Intent(requireContext(), EditPostActivity::class.java)
                         intent.putExtra("publicacionId", pubConDetalles.publicacion.id_publicacion)
-                        startActivity(intent)
+                        (activity as? MainActivity)?.openEditPostActivity(intent)
                     }
                     R.id.btnEliminar -> {
                         myPostViewModel.eliminarPublicacion(pubConDetalles.publicacion.id_publicacion)

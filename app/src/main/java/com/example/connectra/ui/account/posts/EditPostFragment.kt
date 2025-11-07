@@ -250,7 +250,6 @@ class EditPostFragment : Fragment() {
         btnGuardar.setOnClickListener {
             dialog.dismiss()
             guardarPost("BORRADOR")
-            navegarSegunEstado("BORRADOR")
         }
         btnDescartar.setOnClickListener {
             dialog.dismiss()
@@ -275,13 +274,11 @@ class EditPostFragment : Fragment() {
         btnGuardar.setOnClickListener {
             dialog.dismiss()
             guardarPost("BORRADOR")
-            navegarSegunEstado("BORRADOR")
         }
         btnEditar.setOnClickListener { dialog.dismiss() }
         btnPublicar.setOnClickListener {
             dialog.dismiss()
             guardarPost("PUBLICADO")
-            navegarSegunEstado("PUBLICADO")
         }
         dialog.show()
     }

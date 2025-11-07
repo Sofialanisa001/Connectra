@@ -50,16 +50,6 @@ class AccountFragment : Fragment(R.layout.fragment_account) {
 
         navController?.let {
             bottomNav.setupWithNavController(it)
-
-            arguments?.getString("startTab")?.let { tab ->
-                val menuItemId = when(tab) {
-                    "myPost" -> R.id.myPostFragment
-                    "favorites" -> R.id.favoritesFragment
-                    "drafts" -> R.id.draftsFragment
-                    else -> R.id.myPostFragment
-                }
-                bottomNav.selectedItemId = menuItemId
-            }
         }
 
         binding.btnEditar.setOnClickListener {
@@ -123,12 +113,27 @@ class AccountFragment : Fragment(R.layout.fragment_account) {
 
     override fun onResume() {
         super.onResume()
-        arguments?.remove("startTab")
 
         if (loggedInUserId != -1) {
             accountViewModel.loadUserData(loggedInUserId)
         } else {
             logout()
+        }
+
+        arguments?.getString("startTab")?.let { tab ->
+            val bottomNav = binding.topNavigationMenu
+            val menuItemId = when(tab) {
+                "myPost" -> R.id.myPostFragment
+                "favorites" -> R.id.favoritesFragment
+                "drafts" -> R.id.draftsFragment
+                else -> R.id.myPostFragment
+            }
+
+            if (bottomNav.selectedItemId != menuItemId) {
+                bottomNav.selectedItemId = menuItemId
+            }
+
+            arguments?.remove("startTab")
         }
     }
 
