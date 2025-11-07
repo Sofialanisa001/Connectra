@@ -91,7 +91,7 @@
     <!-- fragment_account -->
     <fragment
         android:id="@+id/accountFragment"
-        android:name="com.example.connectra.ui.account.AccountFragment"
+        android:name="com.example.connectra.ui.account.main_account.AccountFragment"
         android:label="fragment_account"
         tools:layout="@layout/fragment_account">
 
@@ -111,14 +111,14 @@
     <!-- EditPostFragment -->
     <fragment
         android:id="@+id/editPostFragment"
-        android:name="com.example.connectra.ui.account.posts.EditPostFragment"
+        android:name="com.example.connectra.ui.account.edit_posts.edit_my_post.EditPostFragment"
         android:label="Editar Post"
         tools:layout="@layout/fragment_edit_post" />
 
     <!-- BusquedaFavoritos -->
     <fragment
         android:id="@+id/busquedaFavoritosFragment"
-        android:name="com.example.connectra.ui.account.favorite.BusquedaFavoritosFragment"
+        android:name="com.example.connectra.ui.account.busqueda_fav.BusquedaFavoritosFragment"
         android:label="fragment_busqueda_favoritos"
         tools:layout="@layout/fragment_busqueda_favoritos">
 
@@ -134,7 +134,7 @@
     <!-- EditDraftFragment -->
     <fragment
         android:id="@+id/editDraftFragment"
-        android:name="com.example.connectra.ui.account.drafts.EditDraftFragment"
+        android:name="com.example.connectra.ui.account.edit_posts.edit_draft.EditDraftFragment"
         android:label="Editar Draft"
         tools:layout="@layout/fragment_edit_draft" />
 

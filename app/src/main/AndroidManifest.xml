@@ -39,13 +39,13 @@
 
         <!-- Editar Post Activity -->
         <activity
-            android:name=".ui.account.posts.EditPostActivity"
+            android:name=".ui.account.edit_posts.edit_my_post.EditPostActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 
         <!-- Busqueda Favoritos Activity -->
         <activity
-            android:name=".ui.account.favorite.BusquedaFavoritosActivity"
+            android:name=".ui.account.busqueda_fav.BusquedaFavoritosActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 
@@ -57,7 +57,7 @@
 
         <!-- Editar Borrador Activity -->
         <activity
-            android:name=".ui.account.drafts.EditDraftActivity"
+            android:name=".ui.account.edit_posts.edit_draft.EditDraftActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan"/>
 

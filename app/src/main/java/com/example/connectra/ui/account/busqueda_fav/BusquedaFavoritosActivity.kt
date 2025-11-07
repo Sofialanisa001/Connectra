@@ -1,4 +1,4 @@
-package com.example.connectra.ui.account.favorite
+package com.example.connectra.ui.account.busqueda_fav
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity

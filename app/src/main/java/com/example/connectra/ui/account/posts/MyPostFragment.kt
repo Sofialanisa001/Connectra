@@ -14,6 +14,7 @@ import com.example.connectra.ui.main.MainActivity
 import androidx.fragment.app.viewModels
 import com.example.connectra.ConnectraApplication
 import android.content.Intent
+import com.example.connectra.ui.account.edit_posts.edit_my_post.EditPostActivity
 
 class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
 

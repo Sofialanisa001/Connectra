@@ -8,12 +8,12 @@ import com.example.connectra.R
 import com.example.connectra.databinding.FragmentMyPostsBinding
 import com.example.connectra.ui.common.PostAdapter
 import android.widget.Toast
-import androidx.navigation.fragment.findNavController
 import com.example.connectra.ui.main.MainActivity
 import androidx.fragment.app.viewModels
 import com.example.connectra.ConnectraApplication
 import android.content.Context
 import android.content.Intent
+import com.example.connectra.ui.account.edit_posts.edit_draft.EditDraftActivity
 
 class DraftsFragment : Fragment(R.layout.fragment_drafts) {
 

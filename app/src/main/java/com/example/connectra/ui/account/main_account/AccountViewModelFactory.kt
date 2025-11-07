@@ -1,4 +1,4 @@
-package com.example.connectra.ui.account
+package com.example.connectra.ui.account.main_account
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

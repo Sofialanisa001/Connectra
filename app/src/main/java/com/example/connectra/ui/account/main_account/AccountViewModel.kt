@@ -1,4 +1,4 @@
-package com.example.connectra.ui.account
+package com.example.connectra.ui.account.main_account
 
 import android.database.sqlite.SQLiteConstraintException
 import androidx.lifecycle.LiveData

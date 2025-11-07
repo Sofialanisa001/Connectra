@@ -1,31 +1,21 @@
-package com.example.connectra.ui.account.posts
+package com.example.connectra.ui.account.edit_posts.edit_my_post
 
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.EditText
-import android.widget.ImageView
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import androidx.navigation.fragment.findNavController
 import com.example.connectra.R
 import com.example.connectra.ui.common.FotoPostAdapter
-import androidx.navigation.NavController
 import android.content.Intent
 import android.app.Activity
-import com.example.connectra.ui.account.AccountFragment
-import com.example.connectra.ui.main.MainActivity
 import android.graphics.BitmapFactory
 import android.widget.Toast
 import androidx.fragment.app.viewModels
 import com.example.connectra.ConnectraApplication
 import com.example.connectra.ui.common.FotoItem
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.Manifest
@@ -34,17 +24,19 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.net.Uri
-import android.provider.MediaStore
+import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.lifecycleScope
 import com.example.connectra.databinding.FragmentEditPostBinding
-import com.example.connectra.ui.account.AccountViewModel
-import com.example.connectra.ui.account.AccountViewModelFactory
+import com.example.connectra.ui.account.edit_posts.EditPostViewModel
+import com.example.connectra.ui.account.edit_posts.EditPostViewModelFactory
+import com.example.connectra.ui.account.edit_posts.PostUpdateResult
+import com.example.connectra.ui.account.main_account.AccountViewModel
+import com.example.connectra.ui.account.main_account.AccountViewModelFactory
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 
@@ -142,7 +134,7 @@ class EditPostFragment : Fragment() {
         }
 
         binding.btnGaleria.setOnClickListener {
-            val permission = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 Manifest.permission.READ_MEDIA_IMAGES
             } else {
                 Manifest.permission.READ_EXTERNAL_STORAGE
@@ -317,7 +309,7 @@ class EditPostFragment : Fragment() {
         }
 
         // Permiso de Galería
-        val galleryPermission = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+        val galleryPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_IMAGES
         } else {
             Manifest.permission.READ_EXTERNAL_STORAGE

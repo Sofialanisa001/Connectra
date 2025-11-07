@@ -1,4 +1,4 @@
-package com.example.connectra.ui.account.posts
+package com.example.connectra.ui.account.edit_posts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

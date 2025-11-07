@@ -1,4 +1,4 @@
-package com.example.connectra.ui.account.posts
+package com.example.connectra.ui.account.edit_posts
 
 import android.graphics.Bitmap
 import androidx.lifecycle.LiveData
@@ -9,7 +9,6 @@ import com.example.connectra.data.model.PublicacionConDetalles
 import com.example.connectra.data.repository.PublicacionRepository
 import kotlinx.coroutines.launch
 import com.example.connectra.data.model.Imagen
-import com.example.connectra.data.model.Publicacion
 import com.example.connectra.ui.common.FotoItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

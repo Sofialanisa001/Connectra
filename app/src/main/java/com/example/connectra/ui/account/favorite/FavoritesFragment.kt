@@ -14,6 +14,7 @@ import com.example.connectra.R
 import com.example.connectra.databinding.FragmentFavoritesBinding
 import com.example.connectra.ui.common.PostAdapter
 import androidx.navigation.fragment.findNavController
+import com.example.connectra.ui.account.busqueda_fav.BusquedaFavoritosActivity
 
 class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
 

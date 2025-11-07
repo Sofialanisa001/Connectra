@@ -1,4 +1,4 @@
-package com.example.connectra.ui.account.drafts
+package com.example.connectra.ui.account.edit_posts.edit_draft
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -18,14 +18,15 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.net.Uri
+import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.lifecycleScope
 import com.example.connectra.databinding.FragmentEditDraftBinding
-import com.example.connectra.ui.account.AccountViewModel
-import com.example.connectra.ui.account.AccountViewModelFactory
+import com.example.connectra.ui.account.main_account.AccountViewModel
+import com.example.connectra.ui.account.main_account.AccountViewModelFactory
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.File
 import java.io.IOException
@@ -34,9 +35,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.connectra.R
-import com.example.connectra.ui.account.posts.EditPostViewModel
-import com.example.connectra.ui.account.posts.EditPostViewModelFactory
-import com.example.connectra.ui.account.posts.PostUpdateResult
+import com.example.connectra.ui.account.edit_posts.EditPostViewModel
+import com.example.connectra.ui.account.edit_posts.EditPostViewModelFactory
+import com.example.connectra.ui.account.edit_posts.PostUpdateResult
 import com.example.connectra.ui.common.FotoPostAdapter
 
 class EditDraftFragment : Fragment() {
@@ -129,7 +130,7 @@ class EditDraftFragment : Fragment() {
         }
 
         binding.btnGaleria.setOnClickListener {
-            val permission = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 Manifest.permission.READ_MEDIA_IMAGES
             } else {
                 Manifest.permission.READ_EXTERNAL_STORAGE
@@ -299,7 +300,7 @@ class EditDraftFragment : Fragment() {
         if (!checkPermission(Manifest.permission.CAMERA)) {
             permissionsToRequest.add(Manifest.permission.CAMERA)
         }
-        val galleryPermission = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+        val galleryPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_IMAGES
         } else {
             Manifest.permission.READ_EXTERNAL_STORAGE

@@ -1,10 +1,8 @@
-package com.example.connectra.ui.account.favorite
+package com.example.connectra.ui.account.busqueda_fav
 
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Toast

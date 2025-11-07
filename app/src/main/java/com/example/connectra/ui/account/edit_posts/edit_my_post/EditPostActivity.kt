@@ -1,4 +1,4 @@
-package com.example.connectra.ui.account.posts
+package com.example.connectra.ui.account.edit_posts.edit_my_post
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity

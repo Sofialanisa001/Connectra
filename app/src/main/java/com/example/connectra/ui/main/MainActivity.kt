@@ -15,8 +15,6 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.example.connectra.R
 import com.example.connectra.databinding.ActivityMainBinding
-import com.example.connectra.ui.account.drafts.EditDraftActivity
-import com.example.connectra.ui.account.posts.EditPostActivity
 
 class MainActivity : AppCompatActivity() {
 

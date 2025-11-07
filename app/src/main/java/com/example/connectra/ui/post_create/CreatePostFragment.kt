@@ -1,22 +1,16 @@
 package com.example.connectra.ui.post_create
 
 import android.Manifest
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
-import android.provider.MediaStore
 import android.view.View
-import android.widget.Button
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.os.bundleOf
@@ -28,7 +22,6 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.connectra.ConnectraApplication
 import com.example.connectra.R
-import com.example.connectra.data.model.Usuario
 import com.example.connectra.databinding.FragmentCreatePostBinding
 import com.example.connectra.ui.common.FotoPostAdapter
 import com.example.connectra.ui.common.FotoItem
@@ -38,9 +31,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import com.example.connectra.ui.account.AccountViewModel
-import com.example.connectra.ui.account.AccountViewModelFactory
+import com.example.connectra.ui.account.main_account.AccountViewModel
+import com.example.connectra.ui.account.main_account.AccountViewModelFactory
 import android.graphics.Matrix
 import androidx.exifinterface.media.ExifInterface
 

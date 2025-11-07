@@ -1,4 +1,4 @@
-package com.example.connectra.ui.account.favorite
+package com.example.connectra.ui.account.busqueda_fav
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
