@@ -86,7 +86,21 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
         }
 
         favoritesViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
-            // Spinner
+            binding.loadingSpinner.visibility = if (isLoading) View.VISIBLE else View.GONE
+
+            if (isLoading) {
+                binding.postsRecyclerView.visibility = View.GONE
+                binding.noResultsText.visibility = View.GONE
+            } else {
+                val favoritos = favoritesViewModel.publicaciones.value
+                if (favoritos.isNullOrEmpty()) {
+                    binding.postsRecyclerView.visibility = View.GONE
+                    binding.noResultsText.visibility = View.VISIBLE
+                } else {
+                    binding.postsRecyclerView.visibility = View.VISIBLE
+                    binding.noResultsText.visibility = View.GONE
+                }
+            }
         }
     }
 

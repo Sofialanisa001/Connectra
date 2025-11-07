@@ -95,7 +95,21 @@ class DraftsFragment : Fragment(R.layout.fragment_drafts) {
         }
 
         draftsViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
-            // Spinner
+            binding.loadingSpinner.visibility = if (isLoading) View.VISIBLE else View.GONE
+
+            if (isLoading) {
+                binding.myPostsRecyclerView.visibility = View.GONE
+                binding.noResultsText.visibility = View.GONE
+            } else {
+                val borradores = draftsViewModel.borradores.value
+                if (borradores.isNullOrEmpty()) {
+                    binding.myPostsRecyclerView.visibility = View.GONE
+                    binding.noResultsText.visibility = View.VISIBLE
+                } else {
+                    binding.myPostsRecyclerView.visibility = View.VISIBLE
+                    binding.noResultsText.visibility = View.GONE
+                }
+            }
         }
     }
 

@@ -90,14 +90,28 @@ class BusquedaFragment : Fragment(R.layout.fragment_busqueda) {
     private fun observeViewModel() {
         busquedaViewModel.publicaciones.observe(viewLifecycleOwner) { resultados ->
             adapter.submitList(resultados)
-            if (resultados.isEmpty()) {
-                Toast.makeText(requireContext(), "Sin resultados", Toast.LENGTH_SHORT).show()
-            }
         }
 
         busquedaViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
             binding.loadingSpinner.visibility = if (isLoading) View.VISIBLE else View.GONE
-            binding.postsRecyclerView.visibility = if (isLoading) View.INVISIBLE else View.VISIBLE
+
+            if (isLoading) {
+                // Si está cargando
+                binding.noResultsText.visibility = View.GONE
+                binding.postsRecyclerView.visibility = View.GONE
+            } else {
+                // Si terminó de cargar
+                val resultados = busquedaViewModel.publicaciones.value
+                if (resultados.isNullOrEmpty()) {
+                    // No hay resultados
+                    binding.postsRecyclerView.visibility = View.GONE
+                    binding.noResultsText.visibility = View.VISIBLE
+                } else {
+                    // Hay resultados
+                    binding.noResultsText.visibility = View.GONE
+                    binding.postsRecyclerView.visibility = View.VISIBLE
+                }
+            }
         }
 
         busquedaViewModel.error.observe(viewLifecycleOwner) { error ->

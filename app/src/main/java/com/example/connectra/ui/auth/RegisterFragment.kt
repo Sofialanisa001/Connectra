@@ -65,8 +65,18 @@ class RegisterFragment : Fragment(R.layout.fragment_register) {
                     binding.generalErrorText.visibility = View.GONE
                     showSuccessDialog()
                 }
-                // Registro fallo
-                is RegistrationResult.Error -> {
+                // Error de Email
+                is RegistrationResult.ErrorEmail -> {
+                    binding.emailLayout.error = result.message
+                    binding.scrollView.post { binding.scrollView.smoothScrollTo(0, binding.emailLayout.top) }
+                }
+                // Error de Alias
+                is RegistrationResult.ErrorAlias -> {
+                    binding.aliasLayout.error = result.message
+                    binding.scrollView.post { binding.scrollView.smoothScrollTo(0, binding.aliasLayout.top) }
+                }
+                // Error general
+                is RegistrationResult.ErrorGeneral -> {
                     binding.generalErrorText.text = result.message
                     binding.generalErrorText.visibility = View.VISIBLE
                 }

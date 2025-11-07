@@ -90,14 +90,24 @@ class BusquedaFavoritosFragment : Fragment(R.layout.fragment_busqueda_favoritos)
     private fun observeViewModel() {
         viewModel.publicaciones.observe(viewLifecycleOwner) { publicaciones ->
             postAdapter.submitList(publicaciones)
-            if (publicaciones.isEmpty()) {
-                Toast.makeText(requireContext(), "No se encontraron resultados", Toast.LENGTH_SHORT).show()
-            }
         }
 
         viewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
             binding.loadingSpinner.visibility = if (isLoading) View.VISIBLE else View.GONE
-            binding.postsRecyclerView.visibility = if (isLoading) View.INVISIBLE else View.VISIBLE
+
+            if (isLoading) {
+                binding.postsRecyclerView.visibility = View.GONE
+                binding.noResultsText.visibility = View.GONE
+            } else {
+                val publicaciones = viewModel.publicaciones.value
+                if (publicaciones.isNullOrEmpty()) {
+                    binding.postsRecyclerView.visibility = View.GONE
+                    binding.noResultsText.visibility = View.VISIBLE
+                } else {
+                    binding.postsRecyclerView.visibility = View.VISIBLE
+                    binding.noResultsText.visibility = View.GONE
+                }
+            }
         }
 
         viewModel.error.observe(viewLifecycleOwner) { error ->

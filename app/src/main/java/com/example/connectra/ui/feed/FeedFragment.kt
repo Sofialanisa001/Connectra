@@ -89,8 +89,24 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
         }
 
         feedViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
-            // loadingSpinner en fragment_feed.xml
-            //binding.loadingSpinner.visibility = if (isLoading) View.VISIBLE else View.GONE
+            binding.loadingSpinner.visibility = if (isLoading) View.VISIBLE else View.GONE
+
+            if (isLoading) {
+                binding.noResultsText.visibility = View.GONE
+                binding.postsRecyclerView.visibility = View.GONE
+            } else {
+                val publicaciones = feedViewModel.publicaciones.value
+                if (publicaciones.isNullOrEmpty()) {
+                    // No hay publicaciones
+                    binding.postsRecyclerView.visibility = View.GONE
+                    binding.noResultsText.visibility = View.VISIBLE
+                } else {
+                    // Hay publicaciones
+                    binding.noResultsText.visibility = View.GONE
+                    binding.postsRecyclerView.visibility = View.VISIBLE
+
+                }
+            }
         }
 
         feedViewModel.error.observe(viewLifecycleOwner) { errorMessage ->

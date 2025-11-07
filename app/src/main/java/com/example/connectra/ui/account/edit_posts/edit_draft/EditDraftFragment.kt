@@ -19,6 +19,7 @@ import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -231,7 +232,11 @@ class EditDraftFragment : Fragment() {
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         val btnGuardar = dialogView.findViewById<View>(R.id.btnGuardarBorrador)
+
         val btnDescartar = dialogView.findViewById<View>(R.id.btnDescartar)
+        val tvDescartar = dialogView.findViewById<TextView>(R.id.textoDescartar)
+        tvDescartar.text = "Descartar cambios"
+
         val btnContinuar = dialogView.findViewById<View>(R.id.btnContinuarEditando)
 
         btnGuardar.setOnClickListener {

@@ -11,7 +11,9 @@ import kotlinx.coroutines.launch
 
 sealed class RegistrationResult {
     object Success : RegistrationResult()
-    data class Error(val message: String) : RegistrationResult()
+    data class ErrorEmail(val message: String) : RegistrationResult()
+    data class ErrorAlias(val message: String) : RegistrationResult()
+    data class ErrorGeneral(val message: String) : RegistrationResult()
 }
 
 sealed class LoginResult {
@@ -59,20 +61,19 @@ class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel()
                 _registrationStatus.postValue(RegistrationResult.Success)
 
             } catch (e: Exception) {
-                val errorMessage = when {
-                    // Revisa si es un error de BD
+                when {
                     e is SQLiteConstraintException && e.message != null -> {
                         when {
-                            // Revisa si el mensaje de error contiene el nombre de la columna
-                            e.message!!.contains(".correo") -> "El correo electrónico ya está registrado."
-                            e.message!!.contains(".alias") -> "El alias ya está en uso. Escribe otro."
-                            else -> "Error al guardar en la base de datos."
+                            e.message!!.contains(".correo") ->
+                                _registrationStatus.postValue(RegistrationResult.ErrorEmail("El correo electrónico ya está registrado."))
+                            e.message!!.contains(".alias") ->
+                                _registrationStatus.postValue(RegistrationResult.ErrorAlias("El alias ya está en uso. Escribe otro."))
+                            else ->
+                                _registrationStatus.postValue(RegistrationResult.ErrorGeneral("Error al guardar en la base de datos."))
                         }
                     }
-                    // Error general
-                    else -> e.message ?: "Error desconocido al registrar"
+                    else -> _registrationStatus.postValue(RegistrationResult.ErrorGeneral(e.message ?: "Error desconocido al registrar"))
                 }
-                _registrationStatus.postValue(RegistrationResult.Error(errorMessage))
             }
         }
     }

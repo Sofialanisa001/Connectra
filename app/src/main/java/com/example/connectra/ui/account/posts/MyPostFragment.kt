@@ -63,7 +63,21 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
         }
 
         myPostViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
-            // Spiner
+            binding.loadingSpinner.visibility = if (isLoading) View.VISIBLE else View.GONE
+
+            if (isLoading) {
+                binding.myPostsRecyclerView.visibility = View.GONE
+                binding.noResultsText.visibility = View.GONE
+            } else {
+                val publicaciones = myPostViewModel.publicaciones.value
+                if (publicaciones.isNullOrEmpty()) {
+                    binding.myPostsRecyclerView.visibility = View.GONE
+                    binding.noResultsText.visibility = View.VISIBLE
+                } else {
+                    binding.myPostsRecyclerView.visibility = View.VISIBLE
+                    binding.noResultsText.visibility = View.GONE
+                }
+            }
         }
     }
 

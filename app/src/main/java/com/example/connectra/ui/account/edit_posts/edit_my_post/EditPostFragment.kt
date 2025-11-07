@@ -39,7 +39,7 @@ import com.example.connectra.ui.account.main_account.AccountViewModelFactory
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.File
 import java.io.IOException
-
+import android.widget.TextView
 
 
 class EditPostFragment : Fragment() {
@@ -236,7 +236,15 @@ class EditPostFragment : Fragment() {
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         val btnGuardar = dialogView.findViewById<View>(R.id.btnGuardarBorrador)
+        btnGuardar.visibility = View.GONE
+
+        val tvDescripcion = dialogView.findViewById<TextView>(R.id.Descripcion)
+        tvDescripcion.text = "¿Deseas descartar los cambios o seguir editando?"
+
         val btnDescartar = dialogView.findViewById<View>(R.id.btnDescartar)
+        val tvDescartar = dialogView.findViewById<TextView>(R.id.textoDescartar)
+        tvDescartar.text = "Descartar cambios"
+
         val btnContinuar = dialogView.findViewById<View>(R.id.btnContinuarEditando)
 
         btnGuardar.setOnClickListener {
@@ -260,8 +268,13 @@ class EditPostFragment : Fragment() {
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         val btnGuardar = dialogView.findViewById<View>(R.id.btnGuardarBorrador)
+        btnGuardar.visibility = View.GONE
+
         val btnEditar = dialogView.findViewById<View>(R.id.btnEditar)
+
         val btnPublicar = dialogView.findViewById<View>(R.id.btnPublicar)
+        val tvPublicar = dialogView.findViewById<TextView>(R.id.textoPublicar)
+        tvPublicar.text = "Guardar cambios"
 
         btnGuardar.setOnClickListener {
             dialog.dismiss()
