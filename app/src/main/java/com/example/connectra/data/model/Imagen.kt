@@ -29,9 +29,15 @@ data class Imagen(
         if (this === other) return true
         if (javaClass != other?.javaClass) return false
         other as Imagen
+
         if (id_imagen != other.id_imagen) return false
         if (id_publicacion != other.id_publicacion) return false
         if (!imagen.contentEquals(other.imagen)) return false
+        if (descripcion != other.descripcion) return false
+        if (estado != other.estado) return false
+        if (fecha_creacion != other.fecha_creacion) return false
+        if (fecha_modificacion != other.fecha_modificacion) return false
+
         return true
     }
 
@@ -39,6 +45,10 @@ data class Imagen(
         var result = id_imagen
         result = 31 * result + id_publicacion
         result = 31 * result + imagen.contentHashCode()
+        result = 31 * result + (descripcion?.hashCode() ?: 0)
+        result = 31 * result + estado.hashCode()
+        result = 31 * result + fecha_creacion.hashCode()
+        result = 31 * result + (fecha_modificacion?.hashCode() ?: 0)
         return result
     }
 }
