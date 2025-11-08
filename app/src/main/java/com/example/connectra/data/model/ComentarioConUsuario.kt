@@ -29,4 +29,19 @@ data class ComentarioConUsuario(
     var hasChildren: Boolean = false
     @Ignore
     var areRepliesVisible: Boolean = false
+
+    @Ignore
+    var nivel: Int = 0
+
+    fun shallowCopy(): ComentarioConUsuario {
+        val new = ComentarioConUsuario(this.comentario, this.usuario)
+        new.respuestas = this.respuestas
+        new.likeCount = this.likeCount
+        new.dislikeCount = this.dislikeCount
+        new.userVote = this.userVote
+        new.hasChildren = this.hasChildren
+        new.areRepliesVisible = this.areRepliesVisible
+        new.nivel = this.nivel
+        return new
+    }
 }

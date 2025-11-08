@@ -54,13 +54,10 @@ class DetallePostViewModel(
     private fun cargarDatos() {
         viewModelScope.launch {
             try {
-                // Carga la publicación principal
                 _publicacion.value = publicacionRepository.getPublicacionPorId(publicacionId)
 
-                // Carga contadores de votos del post
                 recargarContadoresVotos()
 
-                // Carga el estado de voto y favorito del usuario para el post
                 _votoUsuario.value = votoRepository.getVotoPublicacion(publicacionId, ID_USUARIO_ACTUAL)
                 _isFavorito.value = favoritoRepository.isFavorito(publicacionId, ID_USUARIO_ACTUAL)
 
@@ -74,34 +71,32 @@ class DetallePostViewModel(
         }
     }
 
-    // Carga los comentarios de la publicacion
     private suspend fun recargarComentarios() {
         val comentariosRaiz = comentarioRepository.getComentariosRaiz(publicacionId)
         for (ccu in comentariosRaiz) {
-            ccu.cargarDatosVotos() // Carga votos
+            ccu.cargarDatosVotos()
             ccu.hasChildren = comentarioRepository.getRespuestasCount(ccu.comentario.id_comentario) > 0
+            ccu.nivel = 0
+            ccu.areRepliesVisible = false
         }
         _comentarios.value = comentariosRaiz
     }
 
-    // Contador de votos de la publicacion
     private suspend fun recargarContadoresVotos() {
         _likeCount.value = votoRepository.getLikesPublicacion(publicacionId)
         _dislikeCount.value = votoRepository.getDislikesPublicacion(publicacionId)
     }
 
-    // Contador de comentarios de la publicacion
     private suspend fun recargarContadorComentarios() {
         _totalComentarioCount.value = comentarioRepository.getComentarioCountForPublicacion(publicacionId)
     }
 
-    // Agregar comentario a la publicacion
     fun agregarComentario(texto: String) {
         viewModelScope.launch {
             val nuevoComentario = Comentario(
                 id_publicacion = publicacionId,
                 id_usuario = ID_USUARIO_ACTUAL,
-                id_padre = null, // Es un comentario raíz
+                id_padre = null,
                 comentario = texto,
                 fecha_hora_creacion = getTimestampActual()
             )
@@ -123,57 +118,100 @@ class DetallePostViewModel(
             )
             comentarioRepository.insertarComentario(nuevaRespuesta)
 
-            comentarioPadre.hasChildren = true
-
             cargarRespuestas(comentarioPadre)
+
             recargarContadorComentarios()
         }
     }
 
     fun cargarRespuestas(comentarioPadre: ComentarioConUsuario) {
         viewModelScope.launch {
-            val respuestas = comentarioRepository.getRespuestas(comentarioPadre.comentario.id_comentario)
-            for (ccu in respuestas) {
-                ccu.cargarDatosVotos()
-                ccu.hasChildren = comentarioRepository.getRespuestasCount(ccu.comentario.id_comentario) > 0
+            val currentList = _comentarios.value ?: return@launch
+            val parentIndex = currentList.indexOfFirst { it.comentario.id_comentario == comentarioPadre.comentario.id_comentario }
+            if (parentIndex == -1) return@launch
+
+            val oldDescendantsMap = currentList
+                .drop(parentIndex + 1)
+                .takeWhile { it.nivel > comentarioPadre.nivel }
+                .associateBy { it.comentario.id_comentario }
+
+            val newReplies = comentarioRepository.getRespuestas(comentarioPadre.comentario.id_comentario)
+
+            val newDescendants = mutableListOf<ComentarioConUsuario>()
+
+            for (reply in newReplies) {
+                val oldItem = oldDescendantsMap[reply.comentario.id_comentario]
+
+                reply.cargarDatosVotos()
+                reply.hasChildren = comentarioRepository.getRespuestasCount(reply.comentario.id_comentario) > 0
+                reply.nivel = comentarioPadre.nivel + 1
+
+                if (oldItem != null) {
+                    reply.areRepliesVisible = oldItem.areRepliesVisible
+                } else {
+                    reply.areRepliesVisible = false
+                }
+
+                newDescendants.add(reply)
+
+                if (reply.areRepliesVisible) {
+                    val childrenOfThisReply = currentList
+                        .dropWhile { it.comentario.id_comentario != reply.comentario.id_comentario }
+                        .drop(1)
+                        .takeWhile { it.nivel > reply.nivel }
+
+                    newDescendants.addAll(childrenOfThisReply)
+                }
             }
 
-            comentarioPadre.respuestas.clear()
-            comentarioPadre.respuestas.addAll(respuestas)
-            comentarioPadre.areRepliesVisible = true
+            val newList = mutableListOf<ComentarioConUsuario>()
 
-            _comentarios.value = _comentarios.value
+            newList.addAll(currentList.take(parentIndex))
+
+            val updatedParent = currentList[parentIndex].shallowCopy()
+            updatedParent.areRepliesVisible = true
+            updatedParent.hasChildren = newReplies.isNotEmpty()
+            newList.add(updatedParent)
+
+            newList.addAll(newDescendants)
+
+            newList.addAll(currentList.drop(parentIndex + 1 + oldDescendantsMap.size))
+
+            _comentarios.value = newList
         }
     }
 
     fun ocultarRespuestas(comentarioPadre: ComentarioConUsuario) {
-        comentarioPadre.respuestas.clear()
-        comentarioPadre.areRepliesVisible = false
-        _comentarios.value = _comentarios.value
+        viewModelScope.launch {
+            val currentList = _comentarios.value ?: return@launch
+            val parentIndex = currentList.indexOfFirst { it.comentario.id_comentario == comentarioPadre.comentario.id_comentario }
+            if (parentIndex == -1) return@launch
+
+            val newList = mutableListOf<ComentarioConUsuario>()
+
+            newList.addAll(currentList.take(parentIndex))
+
+            val updatedParent = currentList[parentIndex].shallowCopy()
+            updatedParent.areRepliesVisible = false
+            newList.add(updatedParent)
+
+            var i = parentIndex + 1
+            while (i < currentList.size && currentList[i].nivel > comentarioPadre.nivel) {
+                i++
+            }
+
+            newList.addAll(currentList.drop(i))
+
+            _comentarios.value = newList
+        }
     }
 
-    // Votos de los comentarios
     private suspend fun ComentarioConUsuario.cargarDatosVotos() {
         this.likeCount = votoRepository.getLikesComentario(this.comentario.id_comentario)
         this.dislikeCount = votoRepository.getDislikesComentario(this.comentario.id_comentario)
         this.userVote = votoRepository.getVotoComentario(this.comentario.id_comentario, ID_USUARIO_ACTUAL)
     }
 
-    // Busqueda de comentario por ID
-    private fun findCommentById(list: List<ComentarioConUsuario>, id: Int): ComentarioConUsuario? {
-        for (ccu in list) {
-            if (ccu.comentario.id_comentario == id) {
-                return ccu
-            }
-            val foundInReply = findCommentById(ccu.respuestas, id)
-            if (foundInReply != null) {
-                return foundInReply
-            }
-        }
-        return null
-    }
-
-    // Click votos publicacion
     fun toggleVoto(tipoVoto: String) {
         viewModelScope.launch {
             val votoActual = votoRepository.getVotoPublicacion(publicacionId, ID_USUARIO_ACTUAL)
@@ -201,7 +239,6 @@ class DetallePostViewModel(
         }
     }
 
-    // Click fav
     fun toggleFavorito() {
         viewModelScope.launch {
             val favoritoActual = favoritoRepository.getFavorito(publicacionId, ID_USUARIO_ACTUAL)
@@ -226,7 +263,6 @@ class DetallePostViewModel(
         }
     }
 
-    // Click votos comentarios
     fun toggleComentarioVoto(comentarioId: Int, tipoVoto: String) {
         viewModelScope.launch {
             val votoActual = votoRepository.getVotoComentario(comentarioId, ID_USUARIO_ACTUAL)
@@ -249,19 +285,26 @@ class DetallePostViewModel(
             }
             votoRepository.upsertVoto(nuevoVoto)
 
-            val listaActual = _comentarios.value
-            if (listaActual != null) {
-                val comentarioAfectado = findCommentById(listaActual, comentarioId)
-                if (comentarioAfectado != null) {
-                    comentarioAfectado.cargarDatosVotos()
-                    _comentarios.value = listaActual
+            val currentList = _comentarios.value ?: return@launch
+
+            val likes = votoRepository.getLikesComentario(comentarioId)
+            val dislikes = votoRepository.getDislikesComentario(comentarioId)
+
+            val newList = currentList.map { ccu ->
+                if (ccu.comentario.id_comentario == comentarioId) {
+                    val newCCU = ccu.shallowCopy()
+                    newCCU.likeCount = likes
+                    newCCU.dislikeCount = dislikes
+                    newCCU.userVote = nuevoVoto
+                    newCCU
                 } else {
-                    recargarComentarios()
+                    ccu
                 }
             }
+
+            _comentarios.value = newList
         }
     }
-
     private fun getTimestampActual(): String {
         return SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
     }

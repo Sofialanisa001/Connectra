@@ -1,20 +1,20 @@
 package com.example.connectra.ui.post_detail
 
+import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.example.connectra.R
 import com.example.connectra.data.model.ComentarioConUsuario
-import android.content.Context
-import android.view.inputmethod.InputMethodManager
 
 class ComentarioAdapter(
     private val comentarios: MutableList<ComentarioConUsuario>,
@@ -22,12 +22,11 @@ class ComentarioAdapter(
     private val onVerRespuestasClick: (comentarioPadre: ComentarioConUsuario) -> Unit,
     private val onOcultarRespuestasClick: (comentarioPadre: ComentarioConUsuario) -> Unit,
     private val onLikeClick: (comentarioId: Int) -> Unit,
-    private val onDislikeClick: (comentarioId: Int) -> Unit,
-    private val nivel: Int = 0
+    private val onDislikeClick: (comentarioId: Int) -> Unit
 ) : RecyclerView.Adapter<ComentarioAdapter.ComentarioViewHolder>() {
 
     // Maximo de niveles de comentarios respuestas
-    private val MAX_REPLY_DEPTH = 3
+    private val MAX_REPLY_DEPTH = 8
 
     inner class ComentarioViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val usuario: TextView = itemView.findViewById(R.id.UsuarioComentario)
@@ -39,7 +38,6 @@ class ComentarioAdapter(
         val layoutVerRespuestas: LinearLayout = itemView.findViewById(R.id.layoutVerRespuestas)
         val btnVerRespuestas: TextView = itemView.findViewById(R.id.btnVerRespuestas)
         val iconoVerRespuestas: ImageView = itemView.findViewById(R.id.iconoVerRespuestas)
-        val contenedorRespuestas: LinearLayout = itemView.findViewById(R.id.contenedorRespuestas)
         val layoutResponder: LinearLayout = itemView.findViewById(R.id.layoutResponder)
         val inputRespuesta: EditText = itemView.findViewById(R.id.inputRespuesta)
         val btnCancelarRespuesta: TextView = itemView.findViewById(R.id.btnCancelarRespuesta)
@@ -55,9 +53,6 @@ class ComentarioAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ComentarioViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_comentario, parent, false)
-        val params = view.layoutParams as ViewGroup.MarginLayoutParams
-        params.marginStart = nivel * 40
-        view.layoutParams = params
         return ComentarioViewHolder(view)
     }
 
@@ -65,6 +60,10 @@ class ComentarioAdapter(
         val comentarioConUsuario = comentarios[position]
         val comentario = comentarioConUsuario.comentario
         val usuario = comentarioConUsuario.usuario
+
+        val params = holder.itemView.layoutParams as ViewGroup.MarginLayoutParams
+        params.marginStart = comentarioConUsuario.nivel * 40
+        holder.itemView.layoutParams = params
 
         holder.usuario.text = usuario.alias
         holder.texto.text = comentario.comentario
@@ -83,12 +82,9 @@ class ComentarioAdapter(
         holder.layoutVerRespuestas.visibility = if (comentarioConUsuario.hasChildren) View.VISIBLE else View.GONE
 
         if (comentarioConUsuario.areRepliesVisible) {
-            holder.contenedorRespuestas.visibility = View.VISIBLE
             holder.iconoVerRespuestas.rotation = 90f
             holder.btnVerRespuestas.text = "Ocultar respuestas"
-            mostrarRespuestas(holder.contenedorRespuestas, comentarioConUsuario.respuestas)
         } else {
-            holder.contenedorRespuestas.visibility = View.GONE
             holder.iconoVerRespuestas.rotation = 0f
             holder.btnVerRespuestas.text = "Ver respuestas"
         }
@@ -103,7 +99,7 @@ class ComentarioAdapter(
             }
         }
 
-        if (nivel < MAX_REPLY_DEPTH) {
+        if (comentarioConUsuario.nivel < MAX_REPLY_DEPTH) {
             holder.btnResponder.visibility = View.VISIBLE
             holder.btnResponder.setOnClickListener {
                 holder.layoutResponder.visibility = View.VISIBLE
@@ -177,26 +173,36 @@ class ComentarioAdapter(
 
     override fun getItemCount(): Int = comentarios.size
 
-    private fun mostrarRespuestas(container: LinearLayout, respuestas: MutableList<ComentarioConUsuario>) {
-        container.removeAllViews()
-        val contexto = container.context
-        val recycler = RecyclerView(contexto)
-        recycler.layoutManager = LinearLayoutManager(contexto)
-        recycler.adapter = ComentarioAdapter(
-            respuestas,
-            onResponderClick,
-            onVerRespuestasClick,
-            onOcultarRespuestasClick,
-            onLikeClick,
-            onDislikeClick,
-            nivel + 1 // Pasa el nuevo nivel
-        )
-        container.addView(recycler)
+    fun submitList(nuevosComentarios: List<ComentarioConUsuario>) {
+        val diffCallback = ComentarioDiffCallback(this.comentarios, nuevosComentarios)
+        val diffResult = DiffUtil.calculateDiff(diffCallback)
+
+        this.comentarios.clear()
+        this.comentarios.addAll(nuevosComentarios)
+        diffResult.dispatchUpdatesTo(this)
     }
 
-    fun submitList(nuevosComentarios: List<ComentarioConUsuario>) {
-        comentarios.clear()
-        comentarios.addAll(nuevosComentarios)
-        notifyDataSetChanged()
+    private class ComentarioDiffCallback(
+        private val oldList: List<ComentarioConUsuario>,
+        private val newList: List<ComentarioConUsuario>
+    ) : DiffUtil.Callback() {
+
+        override fun getOldListSize(): Int = oldList.size
+        override fun getNewListSize(): Int = newList.size
+
+        override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+            return oldList[oldItemPosition].comentario.id_comentario == newList[newItemPosition].comentario.id_comentario
+        }
+
+        override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+            val old = oldList[oldItemPosition]
+            val new = newList[newItemPosition]
+            return old.likeCount == new.likeCount &&
+                    old.dislikeCount == new.dislikeCount &&
+                    old.userVote == new.userVote &&
+                    old.areRepliesVisible == new.areRepliesVisible &&
+                    old.hasChildren == new.hasChildren &&
+                    old.nivel == new.nivel
+        }
     }
 }
