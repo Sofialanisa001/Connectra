@@ -38,7 +38,7 @@ interface PublicacionDao {
     @Query("""
         SELECT 
             id_publicacion, id_usuario, titulo, descripcion, 
-            estado, fecha_creacion, fecha_modificacion
+            estado, fecha_creacion, fecha_modificacion, sincronizado
         FROM publicaciones 
         WHERE estado = 'PUBLICADO' 
         ORDER BY fecha_creacion DESC
@@ -50,7 +50,7 @@ interface PublicacionDao {
     @Query("""
         SELECT 
             P.id_publicacion, P.id_usuario, P.titulo, P.descripcion, 
-            P.estado, P.fecha_creacion, P.fecha_modificacion
+            P.estado, P.fecha_creacion, P.fecha_modificacion, P.sincronizado
         FROM publicaciones P
         JOIN usuarios U ON P.id_usuario = U.id_usuario
         WHERE P.estado = 'PUBLICADO' AND (
@@ -67,7 +67,7 @@ interface PublicacionDao {
     @Query("""
         SELECT 
             id_publicacion, id_usuario, titulo, descripcion, 
-            estado, fecha_creacion, fecha_modificacion
+            estado, fecha_creacion, fecha_modificacion, sincronizado
         FROM publicaciones 
         WHERE id_publicacion = :publicacionId
     """)
@@ -78,7 +78,7 @@ interface PublicacionDao {
     @Query("""
         SELECT 
             id_publicacion, id_usuario, titulo, descripcion, 
-            estado, fecha_creacion, fecha_modificacion
+            estado, fecha_creacion, fecha_modificacion, sincronizado
         FROM publicaciones 
         WHERE id_usuario = :usuarioId AND estado = 'PUBLICADO' 
         ORDER BY fecha_creacion DESC
@@ -106,7 +106,7 @@ interface PublicacionDao {
     @Query("""
         SELECT 
             P.id_publicacion, P.id_usuario, P.titulo, P.descripcion, 
-            P.estado, P.fecha_creacion, P.fecha_modificacion
+            P.estado, P.fecha_creacion, P.fecha_modificacion, sincronizado
         FROM publicaciones P
         INNER JOIN favoritos F ON P.id_publicacion = F.id_publicacion
         INNER JOIN usuarios U ON P.id_usuario = U.id_usuario
@@ -155,7 +155,7 @@ interface PublicacionDao {
     @Query("""
         SELECT 
             id_publicacion, id_usuario, titulo, descripcion, 
-            estado, fecha_creacion, fecha_modificacion
+            estado, fecha_creacion, fecha_modificacion, sincronizado
         FROM publicaciones 
         WHERE id_usuario = :usuarioId AND estado = 'BORRADOR' 
         ORDER BY fecha_creacion DESC
@@ -191,4 +191,13 @@ interface PublicacionDao {
         nuevoEstado: String,
         fechaModificacion: String
     )
+
+    // Simular que se subiò al servidor
+    @Query("UPDATE publicaciones SET sincronizado = 1 WHERE id_publicacion = :id")
+    suspend fun marcarComoSincronizado(id: Int)
+
+    // Obtener lo que falta para subir al servidor
+    @Query("SELECT id_publicacion, id_usuario, titulo, descripcion, estado, fecha_creacion, fecha_modificacion, sincronizado FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'")
+    suspend fun obtenerPendientesDeSubir(): List<Publicacion>
+
 }

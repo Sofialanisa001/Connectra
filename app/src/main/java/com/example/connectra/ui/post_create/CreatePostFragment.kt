@@ -56,7 +56,7 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
     // URI para la Cámara
     private var cameraImageUri: Uri? = null
 
-
+    private var estadoParaNavegar: String = ""
     // Lanzador para pedir permisos
     private val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
@@ -106,6 +106,22 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
             Toast.makeText(requireContext(), "Error: Usuario no identificado", Toast.LENGTH_SHORT).show()
         }
 
+        createPostViewModel.creationStatus.observe(viewLifecycleOwner) { result ->
+            // Reactivamos el botón por si falló y quiere intentar de nuevo
+            binding.btnPublicar.isEnabled = true
+
+            when (result) {
+                is PostCreationResult.Success -> {
+                    // ya se guardó en BD y se intentó subir.
+                    Toast.makeText(requireContext(), "¡Publicación guardada!", Toast.LENGTH_SHORT).show()
+                    navegarSegunEstado(estadoParaNavegar)
+                }
+                is PostCreationResult.Error -> {
+                    Toast.makeText(requireContext(), "Error: ${result.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
         accountViewModel.user.observe(viewLifecycleOwner) { usuario ->
             binding.Usuario.text = usuario.alias
 
@@ -113,7 +129,6 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
             val bitmap = BitmapFactory.decodeByteArray(usuario.avatar, 0, usuario.avatar.size)
             binding.FotoUsuario.setImageBitmap(bitmap)
         }
-
 
         // Configurar RecyclerView
         setupRecyclerView()
@@ -222,6 +237,8 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
             return
         }
 
+        estadoParaNavegar = estado
+
         // Mueve la conversión a un hilo de fondo
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val listaImagenesBytes = listaFotos.map { fotoItem ->
@@ -240,7 +257,7 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
                 )
 
                 // Navegar según el estado
-                navegarSegunEstado(estado)
+                //navegarSegunEstado(estado)
             }
         }
     }
