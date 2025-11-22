@@ -6,6 +6,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.connectra.data.model.Usuario
+import com.example.connectra.data.repository.PublicacionRepository
 import com.example.connectra.data.repository.UsuarioRepository
 import kotlinx.coroutines.launch
 
@@ -22,7 +23,7 @@ sealed class LoginResult {
     object Loading : LoginResult()
 }
 
-class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel() {
+class AuthViewModel(private val userRepository: UsuarioRepository, private val publicacionRepository: PublicacionRepository) : ViewModel() {
     // Register
     private val _registrationStatus = MutableLiveData<RegistrationResult>()
     val registrationStatus: LiveData<RegistrationResult> = _registrationStatus
@@ -91,7 +92,7 @@ class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel()
 
         viewModelScope.launch {
             try {
-                // 1. Intentar login local SIEMPRE primero
+                // intentar login local SIEMPRE primero
                 val usuarioLocal = userRepository.findUserByCredentials(email, pass)
 
                 if (usuarioLocal != null) {
@@ -99,7 +100,7 @@ class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel()
                     return@launch
                 }
 
-                // 2. Intentar login remoto
+                // intentar login remoto
                 val usuarioServer = try {
                     userRepository.loginInServer(email, pass)
                 } catch (e: Exception) {
@@ -113,8 +114,9 @@ class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel()
                     return@launch
                 }
 
-                // 3. Si login remoto fue exitoso → guardarlo localmente
+                // ai login remoto fue exitoso se guardarda localmente
                 if (usuarioServer != null) {
+                    publicacionRepository.syncPendientes()
 
                     userRepository.replaceLoggedUser(usuarioServer)
 

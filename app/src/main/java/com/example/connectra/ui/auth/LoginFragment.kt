@@ -20,9 +20,11 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
 
     private val authViewModel: AuthViewModel by viewModels {
         AuthViewModelFactory(
-            (activity?.application as ConnectraApplication).userRepository
+            (requireActivity().application as ConnectraApplication).userRepository,
+            (requireActivity().application as ConnectraApplication).publicacionRepository
         )
     }
+
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

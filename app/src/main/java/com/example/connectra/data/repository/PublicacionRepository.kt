@@ -20,9 +20,11 @@ import com.example.connectra.data.model.Usuario
 class PublicacionRepository(private val publicacionDao: PublicacionDao, private val context: Context, private val usuarioDao: UsuarioDao) {
 
     // Crear nueva publicación
-    suspend fun crearPublicacion(publicacion: Publicacion, imagenes: List<Imagen>) {
-        publicacionDao.insertPublicacionConImagenes(publicacion, imagenes)
+    suspend fun crearPublicacion(publicacion: Publicacion, imagenes: List<Imagen>): Long {
+        return publicacionDao.insertPublicacionConImagenes(publicacion, imagenes)
     }
+
+
 
     suspend fun crearPublicacionEnServidor(publicacion: Publicacion): Int? {
         return try {
@@ -36,8 +38,10 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                 id_usuario = idRemotoUsuario,
                 titulo = publicacion.titulo,
                 descripcion = publicacion.descripcion ?: "",
-                estado = if (publicacion.estado == "PUBLICADO") 1 else 2
+                estado = publicacion.estado
+
             )
+
 
             val response = RetrofitClient.api.crearPublicacion(dto)
 
@@ -135,8 +139,6 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
             Log.e("FEED_SYNC", "Llamando a obtenerFeed()...")
 
             val response = RetrofitClient.api.obtenerFeed()
-            Log.e("FEED_SYNC", "Código HTTP = ${response.code()}")
-            Log.e("FEED_SYNC", "Body = ${response.body()}")
 
             if (!response.isSuccessful || response.body()?.exito != true) {
                 Log.e("FEED_SYNC", "Error al obtener feed del servidor")
@@ -145,22 +147,38 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
 
             val publicacionesServidor = response.body()!!.datos
 
+            // obtener IDs remotos actuales
+            val idsRemotosServidor = publicacionesServidor.map { it.id_publicacion }.toSet()
+
+            // obtener IDs remotos que tenemos localmente
+            val idsLocales = publicacionDao.getAllRemoteIds()
+
+            // encontrar los que ya NO existen en servidor
+            val idsParaBorrar = idsLocales.filter { it !in idsRemotosServidor }
+
+            // marcar como ELIMINADO en local
+            idsParaBorrar.forEach { idRemoto ->
+                publicacionDao.actualizarEstadoPublicacionPorIdRemoto(
+                    idRemoto,
+                    "ELIMINADO"
+                )
+            }
+
+            // insertar y actualizar lo que sí viene del servidor
             for (pubDto in publicacionesServidor) {
 
-                // Decodificar avatar
+                // avatar decode
                 val avatarBytes = if (!pubDto.avatar_usuario.isNullOrEmpty()) {
                     android.util.Base64.decode(pubDto.avatar_usuario, android.util.Base64.DEFAULT)
                 } else ByteArray(0)
 
-
-                // Crear/actualizar usuario remoto
+                // usuario
                 val existente = usuarioDao.findByIdRemoto(pubDto.id_usuario)
 
-                val usuarioLocal: Usuario = if (existente == null) {
-                    // Crear nuevo usuario remapendo ID remoto
+                val usuarioLocal = if (existente == null) {
                     val nuevo = Usuario(
-                        id_usuario = 0,                 // LOCAL autogenerado
-                        id_remoto = pubDto.id_usuario,  // REMOTO
+                        id_usuario = 0,
+                        id_remoto = pubDto.id_usuario,
                         correo = "",
                         contrasena = "",
                         nombre = "",
@@ -175,7 +193,6 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                     val idLocal = usuarioDao.insertUsuario(nuevo).toInt()
                     nuevo.copy(id_usuario = idLocal)
                 } else {
-                    // Actualizar datos pero conservar ID local
                     val actualizado = existente.copy(
                         alias = pubDto.alias,
                         avatar = avatarBytes,
@@ -185,8 +202,6 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                     actualizado
                 }
 
-
-                // Crear publicación usando ID local
                 val pubEntity = Publicacion(
                     id_publicacion = pubDto.id_publicacion,
                     id_usuario = usuarioLocal.id_usuario,
@@ -199,8 +214,6 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                     sincronizado = true
                 )
 
-
-                // Convertir imágenes
                 val imagenesEntity = pubDto.imagenes.map { imgDto ->
                     Imagen(
                         id_imagen = 0,
@@ -213,10 +226,7 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                     )
                 }
 
-
-                // Guardarlo en Room
                 publicacionDao.insertPublicacionConImagenes(pubEntity, imagenesEntity)
-
             }
 
             Log.d("FEED_SYNC", "Feed sincronizado correctamente")
@@ -311,6 +321,50 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
 
         if (idsParaEliminar.isNotEmpty()) {
             publicacionDao.actualizarEstadoImagenesPorIds("ELIMINADO", timestamp, idsParaEliminar)
+        }
+    }
+    suspend fun marcarPublicacionComoSincronizada(idLocal: Int) {
+        publicacionDao.marcarComoSincronizado(idLocal)
+    }
+
+    suspend fun syncPendientes() {
+        val pendientes = publicacionDao.obtenerPendientesDeSubir()
+
+        if (pendientes.isEmpty()) {
+            Log.d("SYNC", "No hay publicaciones pendientes")
+            return
+        }
+
+        Log.d("SYNC", "Encontradas ${pendientes.size} publicaciones pendientes")
+
+        for (pub in pendientes) {
+            if (pub.estado != "PUBLICADO") {
+                continue
+            }
+
+            // subir la publicación
+            val idRemoto = crearPublicacionEnServidor(pub)
+
+            if (idRemoto == null) {
+                Log.e("SYNC", "No se pudo subir la publicación ${pub.id_publicacion}")
+                continue
+            }
+
+            // agarrar imágenes locales
+            val imagenes = publicacionDao.getImagenIdsPorPublicacion(pub.id_publicacion)
+                .map { idImagen ->
+                    publicacionDao.getImagenById(idImagen) // debes crear esta función si no la tienes
+                }.filterNotNull()
+
+            // subir cada imagen
+            for (img in imagenes) {
+                crearImagenEnServidor(idRemoto, img)
+            }
+
+            // marcar publicación como sincronizada
+            publicacionDao.marcarComoSincronizado(pub.id_publicacion)
+
+            Log.d("SYNC", "Publicación ${pub.id_publicacion} sincronizada → remoto $idRemoto")
         }
     }
 }

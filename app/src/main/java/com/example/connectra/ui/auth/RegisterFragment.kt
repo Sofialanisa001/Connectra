@@ -33,7 +33,9 @@ class RegisterFragment : Fragment(R.layout.fragment_register) {
     // Se crea AuthViewModel
     private val authViewModel: AuthViewModel by viewModels {
         AuthViewModelFactory(
-            (activity?.application as ConnectraApplication).userRepository
+            (activity?.application as ConnectraApplication).userRepository,
+            (requireActivity().application as ConnectraApplication).publicacionRepository
+
         )
     }
 

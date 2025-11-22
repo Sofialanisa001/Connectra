@@ -257,7 +257,7 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
                 val sharedPrefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
                 val idUsuario = sharedPrefs.getInt("LOGGED_IN_USER_ID", -1)
 
-                createPostViewModel.userRepository.debugUsuarioActual(idUsuario)
+                createPostViewModel.debugUsuarioActual(idUsuario)
 
 
                 createPostViewModel.crearPublicacion(
@@ -268,8 +268,6 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
                     listaImagenes = listaImagenesBytes
                 )
 
-                // Navegar según el estado
-                //navegarSegunEstado(estado)
             }
         }
     }

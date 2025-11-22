@@ -58,6 +58,11 @@ class FeedViewModel(
         }
     }
 
+    fun syncPendientes() = viewModelScope.launch {
+        publicacionRepository.syncPendientes()
+    }
+
+
     fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
             val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)

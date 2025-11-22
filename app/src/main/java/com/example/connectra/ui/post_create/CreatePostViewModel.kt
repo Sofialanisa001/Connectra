@@ -18,7 +18,10 @@ sealed class PostCreationResult {
     data class Error(val message: String) : PostCreationResult()
 }
 
-class CreatePostViewModel(private val repository: PublicacionRepository, val userRepository: UsuarioRepository) : ViewModel() {
+class CreatePostViewModel(
+    private val repository: PublicacionRepository,
+    private val userRepository: UsuarioRepository
+) : ViewModel() {
 
     private val _creationStatus = MutableLiveData<PostCreationResult>()
     val creationStatus: LiveData<PostCreationResult> = _creationStatus
@@ -32,29 +35,32 @@ class CreatePostViewModel(private val repository: PublicacionRepository, val use
     ) {
         viewModelScope.launch {
             try {
-                // obtener el usuario dueño de la publicación por id LOCAL
+                // obtener usuario local
                 val usuarioLocal = userRepository.findUserById(idUsuario)
                     ?: throw Exception("No se encontró usuario con id $idUsuario")
 
-                val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
+                val timestamp = SimpleDateFormat(
+                    "yyyy-MM-dd HH:mm:ss",
+                    Locale.getDefault()
+                ).format(Date())
 
-                // crear la publicación con id_local + id_remoto
+                // crear publicación local sin ID aún
                 val publicacion = Publicacion(
                     id_publicacion = 0,
-                    id_usuario = usuarioLocal.id_usuario,          // ID local Room
-                    id_usuario_remoto = usuarioLocal.id_remoto,    // ID del servidor
-
+                    id_usuario = usuarioLocal.id_usuario,
+                    id_usuario_remoto = usuarioLocal.id_remoto,
                     titulo = titulo,
                     descripcion = descripcion,
-                    estado = estado,
+                    estado = estado,            // PUBLICADO o BORRADOR
                     fecha_creacion = timestamp,
                     fecha_modificacion = timestamp,
                     sincronizado = false
                 )
 
-                // crear lista de imágenes
+                // crear imágenes locales
                 val imagenes = listaImagenes.map { (bytes, desc) ->
                     Imagen(
+                        id_imagen = 0,
                         id_publicacion = 0,
                         imagen = bytes,
                         descripcion = desc,
@@ -64,24 +70,46 @@ class CreatePostViewModel(private val repository: PublicacionRepository, val use
                     )
                 }
 
-                // guardar local
-                repository.crearPublicacion(publicacion, imagenes)
+                // guardar publicación e imágenes en Room
+                val idLocalPub = repository.crearPublicacion(publicacion, imagenes)
 
-                // subir al servidor solo si es PUBLICADO
+                // solo si es publicado se sube
                 if (estado == "PUBLICADO") {
-                    val idRemotoPub = repository.crearPublicacionEnServidor(publicacion)
+
+                    // subir publicación al servidor
+                    val idRemotoPub = repository.crearPublicacionEnServidor(
+                        publicacion.copy(id_publicacion = idLocalPub.toInt())
+                    )
 
                     if (idRemotoPub != null) {
+
+                        // subir imágenes al servidor
                         for (img in imagenes) {
                             repository.crearImagenEnServidor(idRemotoPub, img)
                         }
+
+                        // marcar como sincronizado en Room
+                        repository.marcarPublicacionComoSincronizada(idLocalPub.toInt())
+
                     }
                 }
 
                 _creationStatus.postValue(PostCreationResult.Success)
 
             } catch (e: Exception) {
-                _creationStatus.postValue(PostCreationResult.Error(e.message ?: "Error al guardar"))
+                _creationStatus.postValue(
+                    PostCreationResult.Error(e.message ?: "Error al guardar")
+                )
+            }
+        }
+    }
+
+    fun debugUsuarioActual(id: Int) {
+        viewModelScope.launch {
+            try {
+                userRepository.debugUsuarioActual(id)
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
         }
     }

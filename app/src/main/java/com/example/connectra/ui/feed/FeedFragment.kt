@@ -1,6 +1,7 @@
 package com.example.connectra.ui.feed
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -9,12 +10,15 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.connectra.ConnectraApplication
 import com.example.connectra.R
 import com.example.connectra.databinding.FragmentFeedBinding
+import com.example.connectra.ui.auth.AuthActivity
 import com.example.connectra.ui.common.PostAdapter
+import kotlinx.coroutines.launch
 
 class FeedFragment : Fragment(R.layout.fragment_feed) {
 
@@ -50,8 +54,26 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
 
     override fun onResume() {
         super.onResume()
+
+        val prefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
+        val userId = prefs.getInt("LOGGED_IN_USER_ID", -1)
+
+        if (userId == -1) {
+            val intent = Intent(requireContext(), AuthActivity::class.java)
+            startActivity(intent)
+            requireActivity().finish()
+            return
+        }
+
         feedViewModel.refrescarDatosSilenciosamente()
+
+        lifecycleScope.launch {
+            feedViewModel.syncPendientes()
+        }
     }
+
+
+
 
     private fun setupRecyclerView() {
         postAdapter = PostAdapter(

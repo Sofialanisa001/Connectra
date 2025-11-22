@@ -63,7 +63,7 @@ data class CrearPublicacionDto(
     val id_usuario: Int,
     val titulo: String,
     val descripcion: String,
-    val estado: Int
+    val estado: String
 )
 
 data class CrearImagenDto(
@@ -106,9 +106,9 @@ data class RespuestaFeed(
 
 interface ConnectraApi {
     // ruta para la api
-    @POST("Connectra/crear_publicacion.php")
+    /*@POST("Connectra/crear_publicacion.php")
     suspend fun crearPublicacion(@Body publicacion: PublicacionDto): Response<RespuestaPublicacionCreada>
-
+*/
     @POST("Connectra/registrar_usuario.php")
     suspend fun registrarUsuario(
         @Body usuario: UsuarioDto

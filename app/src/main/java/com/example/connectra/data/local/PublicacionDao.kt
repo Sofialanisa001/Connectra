@@ -23,21 +23,27 @@ interface PublicacionDao {
 
     // Publicacion con imagenes
     @Transaction
-    suspend fun insertPublicacionConImagenes(publicacion: Publicacion, imagenes: List<Imagen>) {
-        val publicacionId = insertPublicacion(publicacion)
+    suspend fun insertPublicacionConImagenes(
+        publicacion: Publicacion,
+        imagenes: List<Imagen>
+    ): Long {
 
-        val imagenesConId = imagenes.map {
-            it.copy(id_publicacion = publicacionId.toInt())
+        val idLocal = insertPublicacion(publicacion)
+        val imagenesActualizadas = imagenes.map {
+            it.copy(id_publicacion = idLocal.toInt())
         }
 
-        insertImagenes(imagenesConId)
+        insertImagenes(imagenesActualizadas)
+
+        return idLocal
     }
+
 
     // Posts
     @Transaction
     @Query("""
         SELECT 
-            id_publicacion, id_usuario, titulo, descripcion, 
+            id_publicacion, id_usuario, titulo, descripcion, id_usuario_remoto,
             estado, fecha_creacion, fecha_modificacion, sincronizado
         FROM publicaciones 
         WHERE estado = 'PUBLICADO' 
@@ -49,7 +55,7 @@ interface PublicacionDao {
     @Transaction
     @Query("""
         SELECT 
-            P.id_publicacion, P.id_usuario, P.titulo, P.descripcion, 
+            P.id_publicacion, P.id_usuario, P.titulo, P.descripcion, P.id_usuario_remoto,
             P.estado, P.fecha_creacion, P.fecha_modificacion, P.sincronizado
         FROM publicaciones P
         JOIN usuarios U ON P.id_usuario = U.id_usuario
@@ -66,7 +72,7 @@ interface PublicacionDao {
     @Transaction
     @Query("""
         SELECT 
-            id_publicacion, id_usuario, titulo, descripcion, 
+            id_publicacion, id_usuario, titulo, descripcion, id_usuario_remoto,
             estado, fecha_creacion, fecha_modificacion, sincronizado
         FROM publicaciones 
         WHERE id_publicacion = :publicacionId
@@ -77,7 +83,7 @@ interface PublicacionDao {
     @Transaction
     @Query("""
         SELECT 
-            p.id_publicacion, p.id_usuario, p.titulo, p.descripcion, 
+            p.id_publicacion, p.id_usuario, p.titulo, p.descripcion, p.id_usuario_remoto,
             p.estado, p.fecha_creacion, p.fecha_modificacion, p.sincronizado
         FROM publicaciones AS p
         WHERE id_usuario = :usuarioId AND p.estado = 'PUBLICADO' 
@@ -106,6 +112,7 @@ interface PublicacionDao {
     @Query("""
     SELECT 
         P.id_publicacion,
+        p.id_usuario_remoto,
         P.id_usuario,
         P.titulo,
         P.descripcion,
@@ -160,12 +167,19 @@ interface PublicacionDao {
         sortOrder: String
     ): List<PublicacionConDetalles>
 
+    @Query("SELECT id_usuario_remoto FROM publicaciones WHERE id_usuario_remoto IS NOT NULL")
+    suspend fun getAllRemoteIds(): List<Int>
+    @Query("UPDATE publicaciones SET estado = :nuevoEstado WHERE id_usuario_remoto = :idRemoto")
+    suspend fun actualizarEstadoPublicacionPorIdRemoto(
+        idRemoto: Int,
+        nuevoEstado: String
+    )
 
     // Obtener borradores
     @Transaction
     @Query("""
         SELECT 
-            id_publicacion, id_usuario, titulo, descripcion, 
+            id_publicacion, id_usuario_remoto, id_usuario, titulo, descripcion, 
             estado, fecha_creacion, fecha_modificacion, sincronizado
         FROM publicaciones 
         WHERE id_usuario = :usuarioId AND estado = 'BORRADOR' 
@@ -180,6 +194,9 @@ interface PublicacionDao {
     // Imagenes activas por publicacion
     @Query("SELECT id_imagen FROM imagenes WHERE id_publicacion = :publicacionId AND estado = 'ACTIVO'") // <-- NUEVO
     suspend fun getImagenIdsPorPublicacion(publicacionId: Int): List<Int>
+
+    @Query("SELECT * FROM imagenes WHERE id_imagen = :id LIMIT 1")
+    suspend fun getImagenById(id: Int): Imagen?
 
     // Actualiza estado de imagenes por ids
     @Query("UPDATE imagenes SET estado = :estado, fecha_modificacion = :timestamp WHERE id_imagen IN (:ids)") // <-- NUEVO
@@ -203,12 +220,16 @@ interface PublicacionDao {
         fechaModificacion: String
     )
 
+    @Query("SELECT * FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'\n")
+    suspend fun getPendientes(): List<Publicacion>
+
     // Simular que se subiò al servidor
     @Query("UPDATE publicaciones SET sincronizado = 1 WHERE id_publicacion = :id")
     suspend fun marcarComoSincronizado(id: Int)
 
+
     // Obtener lo que falta para subir al servidor
-    @Query("SELECT id_publicacion, id_usuario, titulo, descripcion, estado, fecha_creacion, fecha_modificacion, sincronizado FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'")
+    @Query("SELECT id_publicacion, id_usuario_remoto, id_usuario, titulo, descripcion, estado, fecha_creacion, fecha_modificacion, sincronizado FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'")
     suspend fun obtenerPendientesDeSubir(): List<Publicacion>
 
 }
