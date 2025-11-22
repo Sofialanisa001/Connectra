@@ -12,63 +12,78 @@ import java.util.Locale
 import com.example.connectra.data.remoto.PublicacionDto
 import com.example.connectra.data.remoto.RetrofitClient
 import android.util.Log
+import com.example.connectra.data.local.UsuarioDao
+import com.example.connectra.data.remoto.CrearImagenDto
+import com.example.connectra.data.remoto.CrearPublicacionDto
 
-class PublicacionRepository(private val publicacionDao: PublicacionDao, private val context: Context) {
+class PublicacionRepository(private val publicacionDao: PublicacionDao, private val context: Context, private val usuarioDao: UsuarioDao) {
 
     // Crear nueva publicación
     suspend fun crearPublicacion(publicacion: Publicacion, imagenes: List<Imagen>) {
-        // guarda en la base de datos local y devuelve el id
-        val idLocal = publicacionDao.insertPublicacion(publicacion)
+        publicacionDao.insertPublicacionConImagenes(publicacion, imagenes)
+    }
 
-        // se guardan las imagenes de ese id
-        if (imagenes.isNotEmpty()) {
-            val imagenesConId = imagenes.map {
-                it.copy(id_publicacion = idLocal.toInt())
+    suspend fun crearPublicacionEnServidor(publicacion: Publicacion): Int? {
+        return try {
+            val idRemotoUsuario = publicacion.id_usuario_remoto
+            if (idRemotoUsuario == null) {
+                Log.e("API_PUB", "id_usuario_remoto es null, no se puede subir publicación")
+                return null
             }
-            publicacionDao.insertImagenes(imagenesConId)
-        }
 
-        if (publicacion.estado == "PUBLICADO") {
-            // intentamos abrir el server
-            try {
+            val dto = CrearPublicacionDto(
+                id_usuario = idRemotoUsuario,
+                titulo = publicacion.titulo,
+                descripcion = publicacion.descripcion ?: "",
+                estado = if (publicacion.estado == "PUBLICADO") 1 else 2
+            )
 
-                // son los datos q vamos a enviar
-                val datosParaEnviar = PublicacionDto(
-                    id_usuario = publicacion.id_usuario,
-                    titulo = publicacion.titulo,
-                    descripcion = publicacion.descripcion ?: "",
-                    estado = 1 // 1 = PUBLICADO
-                )
+            val response = RetrofitClient.api.crearPublicacion(dto)
 
-                // se lo mandamos a php
-                val respuesta = RetrofitClient.api.crearPublicacion(datosParaEnviar)
+            Log.d("API_PUB", "Respuesta crear_publicacion: code=${response.code()}, body=${response.body()}")
 
-                // si todos salió bien
-                if (respuesta.isSuccessful && respuesta.body()?.exito == true) {
-                    Log.d("API", "¡Éxito! Subido al servidor. ID remoto: ${respuesta.body()?.id_publicacion}")
-
-                    // si se subió todos bien, se marca como sincronizado
-                    publicacionDao.marcarComoSincronizado(idLocal.toInt())
-                } else {
-                    Log.e("API", "El servidor respondió error: ${respuesta.message()}")
-
-                }
-
-            } catch (e: Exception) {
-                // Si no hay internet se mete acá
-                // se queda guardado en local con el sincronizado en false
-                Log.e("API", "No hay internet o falló la conexión: ${e.message}")
-                // Como estamos en "segundo plano", usamos Handler para ir al "primer plano" y mostrar el mensaje
-                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    android.widget.Toast.makeText(
-                        context, // <--- AQUÍ USAMOS EL CONTEXT QUE AGREGASTE
-                        "Error al subir: ${e.message}",
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
-                }
+            if (response.isSuccessful && response.body()?.exito == true) {
+                response.body()?.id_publicacion
+            } else {
+                null
             }
+
+        } catch (e: Exception) {
+            Log.e("API_PUB", "Error al subir publicación: ${e.message}")
+            null
         }
     }
+
+
+
+    suspend fun crearImagenEnServidor(
+        idPublicacionRemota: Int,
+        img: Imagen
+    ): Int? {
+        return try {
+            val base64 = android.util.Base64.encodeToString(img.imagen, android.util.Base64.DEFAULT)
+
+            val dto = CrearImagenDto(
+                id_publicacion = idPublicacionRemota,
+                imagen_base64 = base64,
+                descripcion = img.descripcion,
+                estado = 1
+            )
+
+            val response = RetrofitClient.api.crearImagen(dto)
+
+            if (response.isSuccessful && response.body()?.exito == true) {
+                response.body()?.id_imagen
+            } else {
+                null
+            }
+
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+
 
     // Obtener publicaciones con sus detalles (solo imagenes ACTIVAS)
     suspend fun getPublicacionesConDetalles(): List<PublicacionConDetalles> {

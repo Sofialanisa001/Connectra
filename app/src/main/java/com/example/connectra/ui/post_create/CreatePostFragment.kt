@@ -44,8 +44,14 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
 
     // ViewModels
     private val createPostViewModel: CreatePostViewModel by viewModels {
-        CreatePostViewModelFactory((activity?.application as ConnectraApplication).publicacionRepository)
+
+        CreatePostViewModelFactory(
+            (requireActivity().application as ConnectraApplication).publicacionRepository,
+            (requireActivity().application as ConnectraApplication).userRepository
+        )
     }
+
+
 
     private var currentUserId: Int = -1
 
@@ -248,6 +254,12 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
             }
 
             launch(Dispatchers.Main) {
+                val sharedPrefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
+                val idUsuario = sharedPrefs.getInt("LOGGED_IN_USER_ID", -1)
+
+                createPostViewModel.userRepository.debugUsuarioActual(idUsuario)
+
+
                 createPostViewModel.crearPublicacion(
                     idUsuario = currentUserId,
                     titulo = titulo,

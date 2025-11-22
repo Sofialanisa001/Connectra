@@ -4,11 +4,6 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.POST
 
-data class RespuestaServidor( // es lo que esperamos recibir del servidor
-    val exito: Boolean,
-    val mensaje: String,
-    val id_publicacion: Int?
-)
 
 // definir los datos que vamos a mandar
 data class PublicacionDto(
@@ -18,8 +13,123 @@ data class PublicacionDto(
     val estado: Int
 )
 
+data class UsuarioDto(
+    val correo: String,
+    val contrasena: String,
+    val nombre: String,
+    val apellido_paterno: String,
+    val apellido_materno: String,
+    val alias: String,
+    val telefono: String?,
+    val direccion: String?,
+    val avatar_base64: String // En base64
+)
+
+data class authDto(
+    val correo: String,
+    val contrasena: String
+)
+data class UsuarioAuthDto(
+    val id_usuario: Int,
+    val nombre: String,
+    val apellido_paterno: String,
+    val apellido_materno: String,
+    val alias: String,
+    val telefono: String?,
+    val direccion: String?,
+    val avatar_base64: String
+)
+
+data class RespuestaAuth(
+    val exito: Boolean,
+    val mensaje: String,
+    val usuario: UsuarioAuthDto?
+)
+
+
+data class RespuestaPublicacionCreada(
+    val exito: Boolean,
+    val mensaje: String,
+    val id_publicacion: Int? = null
+)
+
+data class RespuestaRegistro(
+    val exito: Boolean,
+    val mensaje: String,
+    val id_usuario: Int? = null
+)
+
+data class CrearPublicacionDto(
+    val id_usuario: Int,
+    val titulo: String,
+    val descripcion: String,
+    val estado: Int
+)
+
+data class CrearImagenDto(
+    val id_publicacion: Int,
+    val imagen_base64: String,
+    val descripcion: String?,
+    val estado: Int
+)
+
+data class RespuestaSP(
+    val exito: Boolean,
+    val mensaje: String,
+    val id_publicacion: Int? = null,
+    val id_imagen: Int? = null
+)
+
+
+data class ImagenRemotaDto(
+    val descripcion: String?,
+    val imagen_base64: String
+)
+
+data class PublicacionRemotaDto(
+    val id_publicacion: Int,
+    val id_usuario: Int,
+    val titulo: String,
+    val descripcion: String?,
+    val fecha: String,
+    val alias: String,
+    val avatar_usuario: String?,
+    val imagenes: List<ImagenRemotaDto>
+)
+
+data class RespuestaFeed(
+    val exito: Boolean,
+    val mensaje: String,
+    val datos: List<PublicacionRemotaDto>
+)
+
+
 interface ConnectraApi {
     // ruta para la api
     @POST("Connectra/crear_publicacion.php")
-    suspend fun crearPublicacion(@Body publicacion: PublicacionDto): Response<RespuestaServidor>
+    suspend fun crearPublicacion(@Body publicacion: PublicacionDto): Response<RespuestaPublicacionCreada>
+
+    @POST("Connectra/registrar_usuario.php")
+    suspend fun registrarUsuario(
+        @Body usuario: UsuarioDto
+    ): Response<RespuestaRegistro>
+
+    @POST("Connectra/login.php")
+    suspend fun loginUsuario(
+        @Body auth: authDto
+    ): Response<RespuestaAuth>
+
+    @POST("Connectra/crear_publicacion.php")
+    suspend fun crearPublicacion(
+        @Body dto: CrearPublicacionDto
+    ): Response<RespuestaSP>
+
+    @POST("Connectra/crear_imagen.php")
+    suspend fun crearImagen(
+        @Body dto: CrearImagenDto
+    ): Response<RespuestaSP>
+
+    @POST("Connectra/obtener_feed.php")
+    suspend fun obtenerFeed(): Response<RespuestaFeed>
+
 }

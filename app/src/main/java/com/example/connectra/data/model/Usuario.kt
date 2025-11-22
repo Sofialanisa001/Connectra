@@ -15,6 +15,7 @@ import androidx.room.Index
 data class Usuario(
     @PrimaryKey(autoGenerate = true)
     val id_usuario: Int = 0,
+    val id_remoto: Int?, // para poder diferenciar
 
     val correo: String,
     val contrasena: String,
@@ -28,7 +29,8 @@ data class Usuario(
     val telefono: String? = null,
     val direccion: String? = null,
 
-    val avatar: ByteArray
+    val avatar: ByteArray,
+    val sincronizado: Boolean = false
 ) {
     // Ayuda a buscar rapido un usuario
     override fun equals(other: Any?): Boolean {

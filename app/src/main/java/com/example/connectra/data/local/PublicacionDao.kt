@@ -77,11 +77,11 @@ interface PublicacionDao {
     @Transaction
     @Query("""
         SELECT 
-            id_publicacion, id_usuario, titulo, descripcion, 
-            estado, fecha_creacion, fecha_modificacion, sincronizado
-        FROM publicaciones 
-        WHERE id_usuario = :usuarioId AND estado = 'PUBLICADO' 
-        ORDER BY fecha_creacion DESC
+            p.id_publicacion, p.id_usuario, p.titulo, p.descripcion, 
+            p.estado, p.fecha_creacion, p.fecha_modificacion, p.sincronizado
+        FROM publicaciones AS p
+        WHERE id_usuario = :usuarioId AND p.estado = 'PUBLICADO' 
+        ORDER BY p.fecha_creacion DESC
     """)
     suspend fun getPublicacionesPorUsuario(usuarioId: Int): List<PublicacionConDetalles>
 
@@ -104,44 +104,54 @@ interface PublicacionDao {
     // Publicaciones favs
     @Transaction
     @Query("""
-        SELECT 
-            P.id_publicacion, P.id_usuario, P.titulo, P.descripcion, 
-            P.estado, P.fecha_creacion, P.fecha_modificacion, sincronizado
-        FROM publicaciones P
-        INNER JOIN favoritos F ON P.id_publicacion = F.id_publicacion
-        INNER JOIN usuarios U ON P.id_usuario = U.id_usuario
-        WHERE 
-            F.id_usuario = :usuarioId AND F.estado = 'ACTIVO' 
-            AND P.estado = 'PUBLICADO'
-            AND (
-                (:orderBy = 'fecha' AND (
-                    :query = '' 
-                    OR
-                    (:query != '' AND (
-                        P.titulo LIKE '%' || :query || '%' OR 
-                        P.descripcion LIKE '%' || :query || '%' OR 
-                        U.alias LIKE '%' || :query || '%'
-                    ))
-                ))
+    SELECT 
+        P.id_publicacion,
+        P.id_usuario,
+        P.titulo,
+        P.descripcion,
+        P.estado,
+        P.fecha_creacion,
+        P.fecha_modificacion,
+        P.sincronizado
+    FROM publicaciones P
+    INNER JOIN favoritos F ON P.id_publicacion = F.id_publicacion
+    INNER JOIN usuarios U ON P.id_usuario = U.id_usuario
+    WHERE 
+        F.id_usuario = :usuarioId 
+        AND F.estado = 'ACTIVO' 
+        AND P.estado = 'PUBLICADO'
+        AND (
+            (:orderBy = 'fecha' AND (
+                :query = '' 
                 OR
-                (:orderBy = 'titulo' AND P.titulo LIKE '%' || :query || '%')
-                OR
-                (:orderBy = 'usuario' AND (
-                   (:query = '' AND U.alias LIKE '%' || :aliasQuery || '%')
-                    OR
-                    (:query != '' AND 
-                        (P.titulo LIKE '%' || :query || '%' OR P.descripcion LIKE '%' || :query || '%') AND
-                        (U.alias LIKE '%' || :aliasQuery || '%')
-                    )
+                (:query != '' AND (
+                    P.titulo LIKE '%' || :query || '%' OR 
+                    P.descripcion LIKE '%' || :query || '%' OR 
+                    U.alias LIKE '%' || :query || '%'
                 ))
-            )
-        ORDER BY 
-            CASE WHEN (:orderBy = 'fecha' OR :orderBy = 'usuario') AND :sortOrder = 'ASC' THEN P.fecha_creacion END ASC,
-            CASE WHEN (:orderBy = 'fecha' OR :orderBy = 'usuario') AND :sortOrder = 'DESC' THEN P.fecha_creacion END DESC,
-            
-            CASE WHEN :orderBy = 'titulo' AND :sortOrder = 'ASC' THEN P.titulo END ASC,
-            CASE WHEN :orderBy = 'titulo' AND :sortOrder = 'DESC' THEN P.titulo END DESC
-    """)
+            ))
+            OR
+            (:orderBy = 'titulo' AND P.titulo LIKE '%' || :query || '%')
+            OR
+            (:orderBy = 'usuario' AND (
+               (:query = '' AND U.alias LIKE '%' || :aliasQuery || '%')
+                OR
+                (:query != '' AND 
+                    (P.titulo LIKE '%' || :query || '%' OR 
+                     P.descripcion LIKE '%' || :query || '%') AND
+                    (U.alias LIKE '%' || :aliasQuery || '%')
+                )
+            ))
+        )
+    ORDER BY 
+        CASE WHEN (:orderBy = 'fecha' OR :orderBy = 'usuario') 
+             AND :sortOrder = 'ASC' THEN P.fecha_creacion END ASC,
+        CASE WHEN (:orderBy = 'fecha' OR :orderBy = 'usuario') 
+             AND :sortOrder = 'DESC' THEN P.fecha_creacion END DESC,
+        
+        CASE WHEN :orderBy = 'titulo' AND :sortOrder = 'ASC' THEN P.titulo END ASC,
+        CASE WHEN :orderBy = 'titulo' AND :sortOrder = 'DESC' THEN P.titulo END DESC
+""")
     suspend fun getPublicacionesFavoritas(
         usuarioId: Int,
         query: String,
@@ -149,6 +159,7 @@ interface PublicacionDao {
         orderBy: String,
         sortOrder: String
     ): List<PublicacionConDetalles>
+
 
     // Obtener borradores
     @Transaction

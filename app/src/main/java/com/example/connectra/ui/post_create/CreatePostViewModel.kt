@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.connectra.data.model.Imagen
 import com.example.connectra.data.model.Publicacion
 import com.example.connectra.data.repository.PublicacionRepository
+import com.example.connectra.data.repository.UsuarioRepository
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -17,7 +18,7 @@ sealed class PostCreationResult {
     data class Error(val message: String) : PostCreationResult()
 }
 
-class CreatePostViewModel(private val repository: PublicacionRepository) : ViewModel() {
+class CreatePostViewModel(private val repository: PublicacionRepository, val userRepository: UsuarioRepository) : ViewModel() {
 
     private val _creationStatus = MutableLiveData<PostCreationResult>()
     val creationStatus: LiveData<PostCreationResult> = _creationStatus
@@ -26,27 +27,35 @@ class CreatePostViewModel(private val repository: PublicacionRepository) : ViewM
         idUsuario: Int,
         titulo: String,
         descripcion: String?,
-        estado: String, // "PUBLICADO" o "BORRADOR"
-        listaImagenes: List<Pair<ByteArray, String?>> // Pair<ByteArray de la foto, Descripcion de la foto>
+        estado: String,
+        listaImagenes: List<Pair<ByteArray, String?>>
     ) {
         viewModelScope.launch {
             try {
+                // obtener el usuario dueño de la publicación por id LOCAL
+                val usuarioLocal = userRepository.findUserById(idUsuario)
+                    ?: throw Exception("No se encontró usuario con id $idUsuario")
+
                 val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
 
-                // Crea el objeto
+                // crear la publicación con id_local + id_remoto
                 val publicacion = Publicacion(
-                    id_usuario = idUsuario,
+                    id_publicacion = 0,
+                    id_usuario = usuarioLocal.id_usuario,          // ID local Room
+                    id_usuario_remoto = usuarioLocal.id_remoto,    // ID del servidor
+
                     titulo = titulo,
                     descripcion = descripcion,
                     estado = estado,
                     fecha_creacion = timestamp,
-                    fecha_modificacion = timestamp
+                    fecha_modificacion = timestamp,
+                    sincronizado = false
                 )
 
-                // Crea la lista de imagenes
+                // crear lista de imágenes
                 val imagenes = listaImagenes.map { (bytes, desc) ->
                     Imagen(
-                        id_publicacion = 0, // Se asignara en el DAO
+                        id_publicacion = 0,
                         imagen = bytes,
                         descripcion = desc,
                         estado = "ACTIVO",
@@ -55,8 +64,19 @@ class CreatePostViewModel(private val repository: PublicacionRepository) : ViewM
                     )
                 }
 
-                // Llama al repositorio para guardar todo
+                // guardar local
                 repository.crearPublicacion(publicacion, imagenes)
+
+                // subir al servidor solo si es PUBLICADO
+                if (estado == "PUBLICADO") {
+                    val idRemotoPub = repository.crearPublicacionEnServidor(publicacion)
+
+                    if (idRemotoPub != null) {
+                        for (img in imagenes) {
+                            repository.crearImagenEnServidor(idRemotoPub, img)
+                        }
+                    }
+                }
 
                 _creationStatus.postValue(PostCreationResult.Success)
 
@@ -65,4 +85,5 @@ class CreatePostViewModel(private val repository: PublicacionRepository) : ViewM
             }
         }
     }
+
 }

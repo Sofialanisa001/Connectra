@@ -11,13 +11,14 @@ import com.example.connectra.data.model.Usuario
 interface UsuarioDao {
     // Inserta un usuario a la base de datos
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertUsuario(usuario: Usuario)
+    suspend fun insertUsuario(usuario: Usuario): Long
+
 
     // Login de un usuario
     @Query("""
         SELECT 
             id_usuario, correo, contrasena, nombre, apellido_paterno, 
-            apellido_materno, alias, telefono, direccion, avatar
+            apellido_materno, alias, telefono, direccion, avatar, sincronizado
         FROM usuarios 
         WHERE correo = :email AND contrasena = :hashedPassword 
         LIMIT 1
@@ -27,8 +28,8 @@ interface UsuarioDao {
     // Obtener usuario logueado
     @Query("""
         SELECT 
-            id_usuario, correo, contrasena, nombre, apellido_paterno, 
-            apellido_materno, alias, telefono, direccion, avatar
+            id_usuario, id_remoto, correo, contrasena, nombre, apellido_paterno, 
+            apellido_materno, alias, telefono, direccion, avatar, sincronizado
         FROM usuarios 
         WHERE id_usuario = :id 
         LIMIT 1
@@ -36,6 +37,17 @@ interface UsuarioDao {
     suspend fun findUsuarioById(id: Int): Usuario?
 
     // Actualizar usuario
+    @Query("SELECT * FROM usuarios WHERE correo = :correo LIMIT 1")
+    suspend fun findUsuarioByCorreo(correo: String): Usuario?
+
     @Update
     suspend fun updateUsuario(usuario: Usuario)
+
+    @Query("SELECT * FROM usuarios LIMIT 1")
+    suspend fun getUsuarioActual(): Usuario?
+
+
+    @Query("UPDATE usuarios SET sincronizado = 1 WHERE id_usuario = :id")
+    suspend fun marcarUsuarioComoSincronizado(id: Int)
+
 }

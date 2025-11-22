@@ -19,6 +19,7 @@ data class Publicacion(
     @PrimaryKey(autoGenerate = true)
     val id_publicacion: Int = 0,
     val id_usuario: Int,
+    val id_usuario_remoto: Int?, // para poder diferenciar entre roons
     val titulo: String,
     val descripcion: String?,
     val estado: String, // "PUBLICADO", "BORRADOR", "ELIMINADO"

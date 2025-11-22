@@ -37,8 +37,9 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
                     // Guardar el ID del usuario en SharedPreferences
                     val sharedPrefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
                     with(sharedPrefs.edit()) {
-                        putInt("LOGGED_IN_USER_ID", result.usuario.id_usuario)
-                        apply() // Guarda los cambios
+                        putInt("LOGGED_IN_USER_ID", result.usuario.id_usuario) // ID LOCAL EN ROOM
+                        putInt("LOGGED_IN_USER_REMOTE_ID", result.usuario.id_remoto ?: -1) // ID SERVER
+                        apply()
                     }
 
                     // Navega al MainActivity

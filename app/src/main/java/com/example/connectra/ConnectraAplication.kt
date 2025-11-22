@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.example.connectra.data.local.AppDatabase
+import com.example.connectra.data.model.Publicacion
 import com.example.connectra.data.repository.UsuarioRepository
 import com.example.connectra.data.repository.PublicacionRepository
 import com.example.connectra.data.repository.ComentarioRepository
@@ -17,7 +18,7 @@ class ConnectraApplication : Application() {
 
     // Crea la instancia del repositorio, pasandole el DAO
     val userRepository by lazy { UsuarioRepository(database.userDao()) }
-    val publicacionRepository by lazy { PublicacionRepository(database.publicacionDao(), applicationContext) }
+    val publicacionRepository by lazy { PublicacionRepository(database.publicacionDao(), applicationContext, database.userDao()) }
     val comentarioRepository by lazy { ComentarioRepository(database.comentarioDao()) }
     val votoRepository by lazy { VotoRepository(database.votoDao()) }
     val favoritoRepository by lazy { FavoritoRepository(database.favoritoDao()) }
@@ -33,16 +34,22 @@ class ConnectraApplication : Application() {
 
                 // Fuerza la creacion de publicaciones e imagenes
                 database.publicacionDao().insertPublicacionConImagenes(
-                    publicacion = com.example.connectra.data.model.Publicacion(
-                        id_usuario = -1,
+                    publicacion = Publicacion(
+                        id_publicacion = 0,       // autogenerado
+                        id_usuario = -1,          // NO hay usuario aún
+                        id_usuario_remoto = null, // NO existe en servidor
+
                         titulo = "",
                         descripcion = null,
+
                         estado = "BORRADOR",
                         fecha_creacion = "",
-                        fecha_modificacion = null
+                        fecha_modificacion = "",
+                        sincronizado = false
                     ),
                     imagenes = emptyList()
                 )
+
 
                 // Fuerza la creación de la tabla de comentarios
                 database.comentarioDao().getComentariosRaizPorPublicacion(-1)

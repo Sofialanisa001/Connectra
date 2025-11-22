@@ -45,7 +45,9 @@ class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel()
     ) {
         viewModelScope.launch {
             try {
+
                 val nuevoUsuario = Usuario(
+                    id_remoto = null,
                     correo = email,
                     contrasena = pass,
                     nombre = nombre,
@@ -54,10 +56,15 @@ class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel()
                     alias = alias,
                     telefono = telefono,
                     direccion = direccion,
-                    avatar = avatar
+                    avatar = avatar,
+                    sincronizado = false
                 )
 
-                userRepository.registerUserInLocalDB(nuevoUsuario)
+                val idLocal = userRepository.registerUserInLocalDB(nuevoUsuario)
+                val exitoServer = userRepository.registerUserInServer(nuevoUsuario)
+                if (exitoServer) {
+                    userRepository.marcarUsuarioComoSincronizado(idLocal)
+                }
                 _registrationStatus.postValue(RegistrationResult.Success)
 
             } catch (e: Exception) {
@@ -84,18 +91,36 @@ class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel()
 
         viewModelScope.launch {
             try {
-                // Llama al repositorio para encontrar al usuario
-                val usuario = userRepository.findUserByCredentials(email, pass)
+                //intentar login local
+                val usuarioLocal = userRepository.findUserByCredentials(email, pass)
 
-                if (usuario != null) {
-                    _loginStatus.postValue(LoginResult.Success(usuario))
+                if (usuarioLocal != null) {
+                    _loginStatus.postValue(LoginResult.Success(usuarioLocal))
+                    return@launch
+                }
+
+                // intentar login remoto
+                val usuarioServer = userRepository.loginInServer(email, pass)
+
+                if (usuarioServer != null) {
+
+                    userRepository.saveOrUpdateUserFromServer(usuarioServer)
+
+                    // recargar desde la BD local
+                    val usuarioFinal = userRepository.findUserByCorreo(email)
+
+                    _loginStatus.postValue(LoginResult.Success(usuarioFinal!!))
                 } else {
                     _loginStatus.postValue(LoginResult.Error("Correo o contraseña incorrectos"))
                 }
+
             } catch (e: Exception) {
-                // Excepcion de la base de datos
                 _loginStatus.postValue(LoginResult.Error(e.message ?: "Error desconocido"))
             }
         }
     }
+
+
+
+
 }
