@@ -11,7 +11,7 @@ import com.example.connectra.data.model.Usuario
 interface UsuarioDao {
     // Inserta un usuario a la base de datos
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertUsuario(usuario: Usuario): Long
+    suspend fun insertUsuario(usufindByIdRemotoario: Usuario): Long
 
 
     // Login de un usuario
@@ -35,6 +35,10 @@ interface UsuarioDao {
         LIMIT 1
     """)
     suspend fun findUsuarioById(id: Int): Usuario?
+
+    @Query("SELECT * FROM usuarios WHERE id_remoto = :idRemoto LIMIT 1")
+    suspend fun findByIdRemoto(idRemoto: Int): Usuario?
+
 
     // Actualizar usuario
     @Query("SELECT * FROM usuarios WHERE correo = :correo LIMIT 1")

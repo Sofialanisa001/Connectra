@@ -38,6 +38,7 @@ class FeedViewModel(
         viewModelScope.launch {
             if (showLoading) _isLoading.value = true
             try {
+                publicacionRepository.syncFeedConServidor()
                 val lista = publicacionRepository.getPublicacionesConDetalles()
 
                 for (pub in lista) {
