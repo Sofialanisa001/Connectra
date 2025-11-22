@@ -26,10 +26,6 @@ class FeedViewModelFactory(
                 loggedInUserId
             ) as T
         }
-        if (loggedInUserId == -1) {
-            throw IllegalStateException("No hay usuario logueado")
-        }
-
         throw IllegalArgumentException("Unknown ViewModel class")
     }
 }

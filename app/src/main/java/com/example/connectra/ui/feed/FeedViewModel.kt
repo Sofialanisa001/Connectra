@@ -38,7 +38,6 @@ class FeedViewModel(
         viewModelScope.launch {
             if (showLoading) _isLoading.value = true
             try {
-                publicacionRepository.syncFeedConServidor()
                 val lista = publicacionRepository.getPublicacionesConDetalles()
 
                 for (pub in lista) {
@@ -139,7 +138,8 @@ class FeedViewModel(
         cargarPublicaciones(showLoading = true)
     }
 
-    fun refrescarDatosSilenciosamente() {
-        cargarPublicaciones(showLoading = false)
+    suspend fun refrescarDatosSilenciosamente() {
+        publicacionRepository.syncFeedConServidor()
     }
+
 }

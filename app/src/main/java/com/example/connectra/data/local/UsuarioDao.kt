@@ -39,6 +39,8 @@ interface UsuarioDao {
     @Query("SELECT * FROM usuarios WHERE id_remoto = :idRemoto LIMIT 1")
     suspend fun findByIdRemoto(idRemoto: Int): Usuario?
 
+    @Query("DELETE FROM usuarios WHERE correo = '' OR correo LIKE 'remote_%'")
+    suspend fun deleteUsuariosInvalidos()
 
     // Actualizar usuario
     @Query("SELECT * FROM usuarios WHERE correo = :correo LIMIT 1")

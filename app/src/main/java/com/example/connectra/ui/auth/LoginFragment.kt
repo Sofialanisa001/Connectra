@@ -12,6 +12,8 @@ import com.example.connectra.R
 import com.example.connectra.databinding.FragmentLoginBinding
 import com.example.connectra.ui.main.MainActivity
 import android.content.Context
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 class LoginFragment : Fragment(R.layout.fragment_login) {
 
@@ -45,9 +47,26 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
                     }
 
                     // Navega al MainActivity
-                    val intent = Intent(requireActivity(), MainActivity::class.java)
-                    startActivity(intent)
-                    requireActivity().finish() // Cierra la AuthActivity
+                    lifecycleScope.launch {
+                        try {
+                            // Subir pendientes
+                            (requireActivity().application as ConnectraApplication)
+                                .publicacionRepository.syncPendientes()
+
+                            // Descargar feed actualizado
+                            (requireActivity().application as ConnectraApplication)
+                                .publicacionRepository.syncFeedConServidor()
+
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
+
+                        // Ahora sí navegar al MainActivity
+                        val intent = Intent(requireActivity(), MainActivity::class.java)
+                        startActivity(intent)
+                        requireActivity().finish()
+                    }
+
                 }
                 is LoginResult.Error -> {
                     binding.loginButton.isEnabled = true

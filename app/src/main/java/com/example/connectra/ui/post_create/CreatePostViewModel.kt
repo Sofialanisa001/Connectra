@@ -35,7 +35,6 @@ class CreatePostViewModel(
     ) {
         viewModelScope.launch {
             try {
-                // obtener usuario local
                 val usuarioLocal = userRepository.findUserById(idUsuario)
                     ?: throw Exception("No se encontró usuario con id $idUsuario")
 
@@ -44,20 +43,18 @@ class CreatePostViewModel(
                     Locale.getDefault()
                 ).format(Date())
 
-                // crear publicación local sin ID aún
                 val publicacion = Publicacion(
                     id_publicacion = 0,
-                    id_usuario = usuarioLocal.id_usuario,
-                    id_usuario_remoto = usuarioLocal.id_remoto,
+                    id_usuario = usuarioLocal.id_usuario,           // ID local
+                    id_usuario_remoto = usuarioLocal.id_remoto,     // ID remoto del usuario
                     titulo = titulo,
                     descripcion = descripcion,
-                    estado = estado,            // PUBLICADO o BORRADOR
+                    estado = estado,
                     fecha_creacion = timestamp,
                     fecha_modificacion = timestamp,
                     sincronizado = false
                 )
 
-                // crear imágenes locales
                 val imagenes = listaImagenes.map { (bytes, desc) ->
                     Imagen(
                         id_imagen = 0,
@@ -70,30 +67,40 @@ class CreatePostViewModel(
                     )
                 }
 
-                // guardar publicación e imágenes en Room
-                val idLocalPub = repository.crearPublicacion(publicacion, imagenes)
-
-                // solo si es publicado se sube
-                if (estado == "PUBLICADO") {
-
-                    // subir publicación al servidor
-                    val idRemotoPub = repository.crearPublicacionEnServidor(
-                        publicacion.copy(id_publicacion = idLocalPub.toInt())
-                    )
-
-                    if (idRemotoPub != null) {
-
-                        // subir imágenes al servidor
-                        for (img in imagenes) {
-                            repository.crearImagenEnServidor(idRemotoPub, img)
-                        }
-
-                        // marcar como sincronizado en Room
-                        repository.marcarPublicacionComoSincronizada(idLocalPub.toInt())
-
-                    }
+                // Si NO hay internet o es borrador solo guardar local
+                if (estado != "PUBLICADO" || usuarioLocal.id_remoto == null) {
+                    repository.crearPublicacion(publicacion, imagenes)
+                    _creationStatus.postValue(PostCreationResult.Success)
+                    return@launch
                 }
 
+                // Subir publicación al servidor
+                val idRemotoPub = repository.crearPublicacionEnServidor(publicacion)
+
+                if (idRemotoPub != null) {
+
+                    // Subir imágenes al servidor
+                    for (img in imagenes) {
+                        repository.crearImagenEnServidor(idRemotoPub, img)
+                    }
+
+                    // Guardar la publicación local con ID remoto correcto
+                    val publicacionFinal = publicacion.copy(
+                        id_publicacion = idRemotoPub,
+                        sincronizado = true
+                    )
+
+                    repository.insertarPublicacionConImagenesSinGenerarId(
+                        publicacionFinal,
+                        imagenes
+                    )
+
+                    _creationStatus.postValue(PostCreationResult.Success)
+                    return@launch
+                }
+
+                //  si falló la subida se guarda como pendiente
+                repository.crearPublicacion(publicacion, imagenes)
                 _creationStatus.postValue(PostCreationResult.Success)
 
             } catch (e: Exception) {
@@ -113,5 +120,4 @@ class CreatePostViewModel(
             }
         }
     }
-
 }

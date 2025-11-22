@@ -18,6 +18,8 @@ import com.example.connectra.R
 import com.example.connectra.databinding.FragmentFeedBinding
 import com.example.connectra.ui.auth.AuthActivity
 import com.example.connectra.ui.common.PostAdapter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class FeedFragment : Fragment(R.layout.fragment_feed) {
@@ -48,14 +50,34 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
 
         setupRecyclerView()
         setupSearchNavigation()
-
         observeViewModel()
+
+        viewLifecycleOwner.lifecycleScope.launchWhenStarted {
+
+            val prefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
+            val userId = prefs.getInt("LOGGED_IN_USER_ID", -1)
+
+            if (userId == -1) {
+                val intent = Intent(requireContext(), AuthActivity::class.java)
+                startActivity(intent)
+                requireActivity().finish()
+                return@launchWhenStarted
+            }
+
+            delay(150)
+
+            feedViewModel.syncPendientes()
+
+            feedViewModel.refrescarDatosSilenciosamente()
+        }
     }
 
     override fun onResume() {
         super.onResume()
 
-        val prefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
+        val prefs = requireActivity()
+            .getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
+
         val userId = prefs.getInt("LOGGED_IN_USER_ID", -1)
 
         if (userId == -1) {
@@ -65,12 +87,15 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
             return
         }
 
-        feedViewModel.refrescarDatosSilenciosamente()
-
-        lifecycleScope.launch {
-            feedViewModel.syncPendientes()
+        // refrescar feed del servidor cuando regrese al fragment
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                feedViewModel.refrescarDatosSilenciosamente()
+            } catch (_: Exception) {}
         }
     }
+
+
 
 
 

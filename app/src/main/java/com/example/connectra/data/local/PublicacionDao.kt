@@ -167,14 +167,6 @@ interface PublicacionDao {
         sortOrder: String
     ): List<PublicacionConDetalles>
 
-    @Query("SELECT id_usuario_remoto FROM publicaciones WHERE id_usuario_remoto IS NOT NULL")
-    suspend fun getAllRemoteIds(): List<Int>
-    @Query("UPDATE publicaciones SET estado = :nuevoEstado WHERE id_usuario_remoto = :idRemoto")
-    suspend fun actualizarEstadoPublicacionPorIdRemoto(
-        idRemoto: Int,
-        nuevoEstado: String
-    )
-
     // Obtener borradores
     @Transaction
     @Query("""
@@ -231,5 +223,28 @@ interface PublicacionDao {
     // Obtener lo que falta para subir al servidor
     @Query("SELECT id_publicacion, id_usuario_remoto, id_usuario, titulo, descripcion, estado, fecha_creacion, fecha_modificacion, sincronizado FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'")
     suspend fun obtenerPendientesDeSubir(): List<Publicacion>
+
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertarSinAutoID(publicacion: Publicacion)
+
+    @Query("""
+    UPDATE publicaciones 
+    SET id_publicacion = :nuevoIdRemoto, sincronizado = 1 
+    WHERE id_publicacion = :idLocal
+""")
+    suspend fun reemplazarIdLocalConRemoto(idLocal: Int, nuevoIdRemoto: Int)
+
+    @Query("SELECT id_publicacion FROM publicaciones WHERE id_usuario_remoto IS NOT NULL")
+    suspend fun getAllRemoteIds(): List<Int>
+
+    @Query("""
+    UPDATE publicaciones 
+    SET estado = :nuevoEstado 
+    WHERE id_publicacion = :idRemoto
+""")
+    suspend fun actualizarEstadoPublicacionPorIdRemoto(idRemoto: Int, nuevoEstado: String)
+
+
 
 }
