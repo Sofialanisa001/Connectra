@@ -50,8 +50,10 @@ interface UsuarioDao {
     @Query("SELECT * FROM usuarios LIMIT 1")
     suspend fun getUsuarioActual(): Usuario?
 
-
     @Query("UPDATE usuarios SET sincronizado = 1 WHERE id_usuario = :id")
     suspend fun marcarUsuarioComoSincronizado(id: Int)
+
+    @Query("DELETE FROM usuarios")
+    suspend fun clearUsuarios()
 
 }

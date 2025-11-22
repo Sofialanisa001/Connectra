@@ -91,7 +91,7 @@ class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel()
 
         viewModelScope.launch {
             try {
-                //intentar login local
+                // 1. Intentar login local SIEMPRE primero
                 val usuarioLocal = userRepository.findUserByCredentials(email, pass)
 
                 if (usuarioLocal != null) {
@@ -99,14 +99,25 @@ class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel()
                     return@launch
                 }
 
-                // intentar login remoto
-                val usuarioServer = userRepository.loginInServer(email, pass)
+                // 2. Intentar login remoto
+                val usuarioServer = try {
+                    userRepository.loginInServer(email, pass)
+                } catch (e: Exception) {
+                    // NO HAY INTERNET
+                    if (usuarioLocal != null) {
+                        // Deja entrar offline si ya estaba guardado
+                        _loginStatus.postValue(LoginResult.Success(usuarioLocal))
+                    } else {
+                        _loginStatus.postValue(LoginResult.Error("Sin conexión y sin datos locales"))
+                    }
+                    return@launch
+                }
 
+                // 3. Si login remoto fue exitoso → guardarlo localmente
                 if (usuarioServer != null) {
 
-                    userRepository.saveOrUpdateUserFromServer(usuarioServer)
+                    userRepository.replaceLoggedUser(usuarioServer)
 
-                    // recargar desde la BD local
                     val usuarioFinal = userRepository.findUserByCorreo(email)
 
                     _loginStatus.postValue(LoginResult.Success(usuarioFinal!!))
@@ -119,8 +130,4 @@ class AuthViewModel(private val userRepository: UsuarioRepository) : ViewModel()
             }
         }
     }
-
-
-
-
 }

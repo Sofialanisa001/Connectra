@@ -13,11 +13,7 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
 
     // Registrar un usuario en la base de datos
     suspend fun registerUserInLocalDB(usuario: Usuario): Int {
-        val usuarioConPassHasheada = usuario.copy(
-            contrasena = hashPassword(usuario.contrasena)
-        )
-
-        return userDao.insertUsuario(usuarioConPassHasheada).toInt()
+        return userDao.insertUsuario(usuario).toInt() // NO HASEHADMOS LOCAL
     }
 
     suspend fun registerUserInServer(usuario: Usuario): Boolean {
@@ -84,10 +80,13 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
 
     // Busca un usuario con email y contrasena
     suspend fun findUserByCredentials(email: String, passwordPlana: String): Usuario? {
-        // Hashea la contraseña que el usuario escribio
-        val hashedPassword = hashPassword(passwordPlana)
-        return userDao.findUsuarioByCredentials(email, hashedPassword)
+
+        // Convertir la contraseña a hash EXACTAMENTE igual que cuando se guardó
+        val hashed = hashPassword(passwordPlana)
+
+        return userDao.findUsuarioByCredentials(email, hashed)
     }
+
 
     suspend fun loginInServer(email: String, passwordPlana: String): Usuario? {
         return try {
@@ -208,6 +207,13 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
         Log.e("DEBUG_USUARIO", "LOCAL=${u?.id_usuario}, REMOTO=${u?.id_remoto}, correo=${u?.correo}")
     }
 
+    suspend fun replaceLoggedUser(usuario: Usuario) {
+        // Limpia tabla
+        userDao.clearUsuarios()
+
+        // Inserta nuevo usuario sin contraseña HASH
+        userDao.insertUsuario(usuario)
+    }
 
 
     // Metodo para verificar si un usuario existe en la base de datos
