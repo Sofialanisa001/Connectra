@@ -18,15 +18,16 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
 
     suspend fun registerUserInServer(usuario: Usuario): Boolean {
         return try {
+            Log.d("API_TEST", "Intentando registrar usuario en servidor: ${usuario.correo}")
+
             // ByteArray a Base64
             val avatarBase64 = android.util.Base64.encodeToString(usuario.avatar, android.util.Base64.DEFAULT)
-
             val usuarioConPassHasheada = hashPassword(usuario.contrasena)
 
             // Crear DTO para enviar al servidor
             val usuarioDto = UsuarioDto(
                 correo = usuario.correo,
-                contrasena = usuarioConPassHasheada, // ya está hasheada
+                contrasena = usuarioConPassHasheada,
                 nombre = usuario.nombre,
                 apellido_paterno = usuario.apellido_paterno,
                 apellido_materno = usuario.apellido_materno,
@@ -39,11 +40,28 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
             // Llamada Retrofit
             val response = RetrofitClient.api.registrarUsuario(usuarioDto)
 
-            // Validar respuesta
-            response.isSuccessful && response.body()?.exito == true
+            if (!response.isSuccessful) {
+                // Si el servidor devuelve error
+                val errorReal = response.errorBody()?.string()
+                Log.e("API_TEST", "ERROR FATAL DEL SERVIDOR (Código ${response.code()}): $errorReal")
+                return false
+            }
+
+            val body = response.body()
+            if (body?.exito == true) {
+                Log.d("API_TEST", "Registro exitoso en servidor")
+                return true
+            } else {
+                // Si conectó, pero el PHP dijo "exito": false
+                Log.e("API_TEST", "El servidor rechazó el registro. Razón: ${body?.toString()}")
+                return false
+            }
 
         } catch (e: Exception) {
-            false // si falla internet o PHP retorna algo raro
+            // Si no hay internet o la IP está mal
+            Log.e("API_TEST", "EXCEPCIÓN AL CONECTAR: ${e.message}")
+            e.printStackTrace()
+            false
         }
     }
 

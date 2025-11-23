@@ -3,7 +3,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
-    private const val BASE_URL = "http://192.168.68.113/"
+    private const val BASE_URL = "http://192.168.1.10/"
 
     val api: ConnectraApi by lazy {
         Retrofit.Builder()
