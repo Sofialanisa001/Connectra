@@ -37,8 +37,8 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                 id_usuario = idRemotoUsuario,
                 titulo = publicacion.titulo,
                 descripcion = publicacion.descripcion ?: "",
-                estado = publicacion.estado
-
+                estado = publicacion.estado,
+                fecha_creacion = publicacion.fecha_creacion
             )
 
             val response = RetrofitClient.api.crearPublicacion(dto)
@@ -79,7 +79,8 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                 id_publicacion = idPublicacionRemota,
                 imagen_base64 = base64,
                 descripcion = img.descripcion,
-                estado = 1
+                estado = 1,
+                fecha_creacion = img.fecha_creacion
             )
 
             val response = RetrofitClient.api.crearImagen(dto)

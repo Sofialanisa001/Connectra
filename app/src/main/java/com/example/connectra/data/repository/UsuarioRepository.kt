@@ -8,6 +8,7 @@ import com.example.connectra.data.remoto.UsuarioAuthDto
 import com.example.connectra.data.remoto.UsuarioDto
 import com.example.connectra.data.remoto.authDto
 import java.security.MessageDigest
+import com.example.connectra.data.remoto.ActualizarUsuarioDto
 
 class UsuarioRepository(private val userDao: UsuarioDao) {
 
@@ -170,6 +171,54 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
 
     suspend fun findUserByCorreo(correo: String): Usuario? {
         return userDao.findUsuarioByCorreo(correo)
+    }
+
+    suspend fun updateUserStrict(usuario: Usuario, nuevaPassPlana: String?): Boolean {
+
+        val passParaEnviar = if (!nuevaPassPlana.isNullOrEmpty()) hashPassword(nuevaPassPlana) else ""
+
+        val avatarBase64 = android.util.Base64.encodeToString(usuario.avatar, android.util.Base64.DEFAULT)
+
+        val dto = ActualizarUsuarioDto(
+            id_usuario = usuario.id_remoto ?: 0,
+            correo = usuario.correo,
+            contrasena = passParaEnviar,
+            nombre = usuario.nombre,
+            apellido_paterno = usuario.apellido_paterno,
+            apellido_materno = usuario.apellido_materno,
+            alias = usuario.alias,
+            telefono = usuario.telefono,
+            direccion = usuario.direccion,
+            avatar_base64 = avatarBase64
+        )
+
+        try {
+            // INTENTO DE CONEXIÓN
+            val response = RetrofitClient.api.actualizarUsuario(dto)
+
+            if (!response.isSuccessful) {
+                throw Exception("SERVER_ERROR: ${response.code()}")
+            }
+
+            val body = response.body()
+            if (body?.exito == true) {
+                val usuarioParaLocal = if (passParaEnviar.isNotEmpty()) {
+                    usuario.copy(contrasena = passParaEnviar, sincronizado = true)
+                } else {
+                    usuario.copy(sincronizado = true)
+                }
+
+                userDao.updateUsuario(usuarioParaLocal)
+                return true
+            } else {
+                throw Exception("LOGIC_ERROR: ${body?.mensaje}")
+            }
+
+        } catch (e: java.io.IOException) {
+            throw Exception("NETWORK_ERROR: Necesitas internet para actualizar tu perfil.")
+        } catch (e: Exception) {
+            throw e
+        }
     }
 
 

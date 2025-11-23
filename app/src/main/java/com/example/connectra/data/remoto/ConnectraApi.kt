@@ -63,14 +63,16 @@ data class CrearPublicacionDto(
     val id_usuario: Int,
     val titulo: String,
     val descripcion: String,
-    val estado: String
+    val estado: String,
+    val fecha_creacion: String
 )
 
 data class CrearImagenDto(
     val id_publicacion: Int,
     val imagen_base64: String,
     val descripcion: String?,
-    val estado: Int
+    val estado: Int,
+    val fecha_creacion: String
 )
 
 data class RespuestaSP(
@@ -103,6 +105,24 @@ data class RespuestaFeed(
     val datos: List<PublicacionRemotaDto>
 )
 
+data class ActualizarUsuarioDto(
+    val id_usuario: Int,
+    val correo: String,
+    val contrasena: String,
+    val nombre: String,
+    val apellido_paterno: String,
+    val apellido_materno: String,
+    val alias: String,
+    val telefono: String?,
+    val direccion: String?,
+    val avatar_base64: String
+)
+
+data class RespuestaGenerica(
+    val exito: Boolean,
+    val mensaje: String
+)
+
 
 interface ConnectraApi {
     // ruta para la api
@@ -131,5 +151,8 @@ interface ConnectraApi {
 
     @POST("Connectra/obtener_feed.php")
     suspend fun obtenerFeed(): Response<RespuestaFeed>
+
+    @POST("Connectra/actualizar_usuario.php")
+    suspend fun actualizarUsuario(@Body dto: ActualizarUsuarioDto): Response<RespuestaGenerica>
 
 }

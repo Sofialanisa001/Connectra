@@ -45,22 +45,39 @@ class AccountViewModel(private val userRepository: UsuarioRepository) : ViewMode
     ) {
         viewModelScope.launch {
             try {
-                userRepository.updateUserInLocalDB(usuarioActualizado, nuevaContrasena)
-                _updateStatus.postValue(UpdateResult.Success)
+                val exito = userRepository.updateUserStrict(usuarioActualizado, nuevaContrasena)
+
+                if (exito) {
+                    _user.postValue(usuarioActualizado)
+                    _updateStatus.postValue(UpdateResult.Success)
+                }
 
             } catch (e: Exception) {
+                val mensaje = e.message?.lowercase() ?: ""
+
                 when {
-                    e is SQLiteConstraintException && e.message != null -> {
-                        when {
-                            e.message!!.contains(".correo") ->
-                                _updateStatus.postValue(UpdateResult.ErrorEmail("Este correo ya está en uso."))
-                            e.message!!.contains(".alias") ->
-                                _updateStatus.postValue(UpdateResult.ErrorAlias("Este alias ya está en uso."))
-                            else ->
-                                _updateStatus.postValue(UpdateResult.ErrorGeneral("Error al guardar en la base de datos."))
-                        }
+                    mensaje.contains("network_error") || mensaje.contains("connect") -> {
+                        _updateStatus.postValue(
+                            UpdateResult.ErrorGeneral("No tienes conexión a internet para actualizar tu perfil.")
+                        )
                     }
-                    else -> _updateStatus.postValue(UpdateResult.ErrorGeneral(e.message ?: "Error desconocido al actualizar"))
+
+                    mensaje.contains("duplicate") && mensaje.contains("correo") -> {
+                        _updateStatus.postValue(UpdateResult.ErrorEmail("Este correo ya está en uso."))
+                    }
+
+                    mensaje.contains("duplicate") && mensaje.contains("alias") -> {
+                        _updateStatus.postValue(UpdateResult.ErrorAlias("Este alias ya está en uso."))
+                    }
+
+                    else -> {
+                        val textoLimpio = mensaje
+                            .replace("logic_error:", "")
+                            .replace("server_error:", "")
+                            .trim()
+
+                        _updateStatus.postValue(UpdateResult.ErrorGeneral(textoLimpio))
+                    }
                 }
             }
         }

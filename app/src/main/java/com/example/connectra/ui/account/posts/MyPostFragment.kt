@@ -48,7 +48,15 @@ class MyPostFragment : Fragment(R.layout.fragment_my_posts) {
 
     override fun onResume() {
         super.onResume()
+        android.util.Log.d("DEBUG_FRAGMENT", "MyPostFragment onResume - Refrescando datos...")
         myPostViewModel.refrescarPublicaciones()
+    }
+
+    override fun setMenuVisibility(menuVisible: Boolean) {
+        super.setMenuVisibility(menuVisible)
+        if (menuVisible && _binding != null) {
+            myPostViewModel.refrescarPublicaciones()
+        }
     }
 
     private fun observeViewModel() {
