@@ -5,7 +5,7 @@ import com.example.connectra.data.model.Voto
 
 class VotoRepository(private val votoDao: VotoDao) {
 
-    // Inserta voto
+    // Insertar / actualizar voto
     suspend fun upsertVoto(voto: Voto) {
         votoDao.upsertVoto(voto)
     }

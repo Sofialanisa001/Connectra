@@ -107,7 +107,8 @@ class FeedViewModel(
                     id_publicacion = publicacionId,
                     id_comentario = null,
                     tipo = tipoVoto,
-                    estado = "ACTIVO"
+                    estado = "ACTIVO",
+                    target = "PUBLICACION"
                 )
             } else {
                 // El usuario ya había votado

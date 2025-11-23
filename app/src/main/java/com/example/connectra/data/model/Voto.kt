@@ -30,9 +30,15 @@ import androidx.room.PrimaryKey
 data class Voto(
     @PrimaryKey(autoGenerate = true)
     val id_voto: Int = 0,
+
     val id_usuario: Int,
-    val id_publicacion: Int?,
-    val id_comentario: Int?,
-    val tipo: String, // "LIKE" o "DISLIKE"
-    val estado: String // "ACTIVO" o "INACTIVO"
+    val id_publicacion: Int? = null,
+    val id_comentario: Int? = null,
+
+    val target: String,         // "PUBLICACION" o "COMENTARIO"
+    val tipo: String,           // "LIKE" o "DISLIKE"
+    val estado: String,         // "ACTIVO" o "INACTIVO"
+
+    val sincronizado: Boolean = false, // ya subido al server?
+    val estado_local: String = "CREADO" // "CREADO", "ACTUALIZADO", "ELIMINADO"
 )
