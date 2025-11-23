@@ -17,14 +17,14 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
     }
 
     suspend fun registerUserInServer(usuario: Usuario): Boolean {
-        return try {
+        // Prepara los datos
+        val usuarioConPassHasheada = hashPassword(usuario.contrasena)
+
+        try {
             Log.d("API_TEST", "Intentando registrar usuario en servidor: ${usuario.correo}")
 
-            // ByteArray a Base64
             val avatarBase64 = android.util.Base64.encodeToString(usuario.avatar, android.util.Base64.DEFAULT)
-            val usuarioConPassHasheada = hashPassword(usuario.contrasena)
 
-            // Crear DTO para enviar al servidor
             val usuarioDto = UsuarioDto(
                 correo = usuario.correo,
                 contrasena = usuarioConPassHasheada,
@@ -37,31 +37,41 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
                 avatar_base64 = avatarBase64
             )
 
-            // Llamada Retrofit
+            // Llama al Servidor
             val response = RetrofitClient.api.registrarUsuario(usuarioDto)
 
             if (!response.isSuccessful) {
-                // Si el servidor devuelve error
-                val errorReal = response.errorBody()?.string()
-                Log.e("API_TEST", "ERROR FATAL DEL SERVIDOR (Código ${response.code()}): $errorReal")
-                return false
+                // Hay internet, pero error 500/404
+                val errorReal = response.errorBody()?.string() ?: "Error desconocido"
+                throw Exception("SERVER_ERROR: $errorReal")
             }
 
             val body = response.body()
             if (body?.exito == true) {
-                Log.d("API_TEST", "Registro exitoso en servidor")
+                // HAY INTERNET Y EL SERVIDOR ACEPTÓ
+                Log.d("API_TEST", "Registro exitoso en servidor.")
+                val idRemotoRecibido = body.id_usuario
+
+                val usuarioParaGuardar = usuario.copy(
+                    contrasena = usuarioConPassHasheada,
+                    sincronizado = true,
+                    id_remoto = idRemotoRecibido ?: 0
+                )
+                userDao.insertUsuario(usuarioParaGuardar)
                 return true
+
             } else {
-                // Si conectó, pero el PHP dijo "exito": false
-                Log.e("API_TEST", "El servidor rechazó el registro. Razón: ${body?.toString()}")
-                return false
+                // Conexión exitosa, pero lógica fallida
+                throw Exception("El servidor rechazó el registro: ${body?.mensaje}")
             }
 
+        } catch (e: java.io.IOException) {
+            // ESTO SÍ ES FALTA DE INTERNET
+            throw Exception("NETWORK_ERROR: No tienes conexión a internet o el servidor no responde.")
+
         } catch (e: Exception) {
-            // Si no hay internet o la IP está mal
-            Log.e("API_TEST", "EXCEPCIÓN AL CONECTAR: ${e.message}")
-            e.printStackTrace()
-            false
+            // Este catch atrapa las excepciones que lanzamos nosotros arriba
+            throw e
         }
     }
 
@@ -107,53 +117,53 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
 
 
     suspend fun loginInServer(email: String, passwordPlana: String): Usuario? {
-        return try {
-            // Hashear contraseña
-            val hashed = hashPassword(passwordPlana)
+        val hashed = hashPassword(passwordPlana) // Hasheamos una sola vez
 
-            // crear el DTO
-            val dto = authDto(
-                correo = email,
-                contrasena = hashed
-            )
-
-            // llamar el servidor
+        try {
+            // INTENTO CONECTAR AL SERVIDOR
+            val dto = authDto(correo = email, contrasena = hashed)
             val response = RetrofitClient.api.loginUsuario(dto)
 
-            if (!response.isSuccessful) return null
+            if (response.isSuccessful && response.body()?.exito == true) {
+                // HAY INTERNET Y CREDENCIALES CORRECTAS
+                val u = response.body()!!.usuario!!
 
-            val body = response.body() ?: return null
-            if (!body.exito || body.usuario == null) return null
-
-            val u = body.usuario
-
-            // base64 a ByteArray
-            val avatarBytes =
-                if (!u.avatar_base64.isNullOrEmpty())
+                val avatarBytes = if (!u.avatar_base64.isNullOrEmpty())
                     android.util.Base64.decode(u.avatar_base64, android.util.Base64.DEFAULT)
-                else
-                    ByteArray(0)
+                else ByteArray(0)
 
-            Log.d("LOGIN_REMOTE", "Usuario REMOTO recibido: ${u.id_usuario}")
+                val usuarioRemoto = Usuario(
+                    id_usuario = 0, // Se generará ID local nuevo o se buscará el existente
+                    id_remoto = u.id_usuario,
+                    correo = email,
+                    contrasena = hashed,
+                    nombre = u.nombre,
+                    apellido_paterno = u.apellido_paterno,
+                    apellido_materno = u.apellido_materno,
+                    alias = u.alias,
+                    telefono = u.telefono,
+                    direccion = u.direccion,
+                    avatar = avatarBytes,
+                    sincronizado = true
+                )
 
-            // Mapear DTO a Usuario que es el modelo
-            return Usuario(
-                id_usuario = 0,               // 0 pq room lo autogenera
-                id_remoto = u.id_usuario,     // id del server
-                correo = email,
-                contrasena = hashed,
-                nombre = u.nombre,
-                apellido_paterno = u.apellido_paterno,
-                apellido_materno = u.apellido_materno,
-                alias = u.alias,
-                telefono = u.telefono,
-                direccion = u.direccion,
-                avatar = avatarBytes,
-                sincronizado = true
-            )
+                // Guardar o Actualizar en Local para que funcione offline después
+                saveOrUpdateUserFromServer(usuarioRemoto)
+
+                // Devolvemos el usuario
+                return userDao.findUsuarioByCorreo(email)
+            } else {
+                // HAY INTERNET PERO CONTRASEÑA INCORRECTA
+                Log.e("LOGIN", "Servidor rechazó el login (Credenciales mal o error 400/500)")
+                return null
+            }
 
         } catch (e: Exception) {
-            null
+            // NO HAY INTERNET O SERVIDOR APAGADO
+            Log.e("LOGIN", "Modo Offline activado: ${e.message}")
+
+            // BUSCAR LOCALMENTE
+            return userDao.findUsuarioByCredentials(email, hashed)
         }
     }
 

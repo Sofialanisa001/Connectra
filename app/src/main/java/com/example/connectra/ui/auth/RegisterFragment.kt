@@ -64,23 +64,33 @@ class RegisterFragment : Fragment(R.layout.fragment_register) {
             when (result) {
                 // Registro exitoso
                 is RegistrationResult.Success -> {
+                    binding.registerButton.isEnabled = true // Reactivar botón
                     binding.generalErrorText.visibility = View.GONE
                     showSuccessDialog()
                 }
                 // Error de Email
                 is RegistrationResult.ErrorEmail -> {
+                    binding.registerButton.isEnabled = true // Reactivar botón
                     binding.emailLayout.error = result.message
                     binding.scrollView.post { binding.scrollView.smoothScrollTo(0, binding.emailLayout.top) }
                 }
                 // Error de Alias
                 is RegistrationResult.ErrorAlias -> {
+                    binding.registerButton.isEnabled = true // Reactivar botón
                     binding.aliasLayout.error = result.message
                     binding.scrollView.post { binding.scrollView.smoothScrollTo(0, binding.aliasLayout.top) }
                 }
                 // Error general
                 is RegistrationResult.ErrorGeneral -> {
+                    binding.registerButton.isEnabled = true // Reactivar botón
                     binding.generalErrorText.text = result.message
                     binding.generalErrorText.visibility = View.VISIBLE
+                }
+                is RegistrationResult.Loading -> {
+                    // Ocultamos errores previos
+                    binding.generalErrorText.visibility = View.GONE
+                    // Desactivamos el botón para que no le den click 2 veces
+                    binding.registerButton.isEnabled = false
                 }
             }
         }
@@ -154,6 +164,9 @@ class RegisterFragment : Fragment(R.layout.fragment_register) {
         val passwordRegex = Regex("^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z]).{10,}$")
 
         val phoneRegex = Regex("^[0-9]{10}$") // Exactamente 10 dígitos numéricos
+
+        val nameRegex = Regex("^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\\s]+$")
+
         var firstErrorView: View? = null
 
         // Imagen
@@ -190,17 +203,26 @@ class RegisterFragment : Fragment(R.layout.fragment_register) {
         if (nombre.isEmpty()) {
             binding.nameLayout.error = "Ingresa tu nombre"
             if (firstErrorView == null) firstErrorView = binding.nameLayout
+        } else if (!nameRegex.matches(nombre)) {
+            binding.nameLayout.error = "Solo se permiten letras y espacios"
+            if (firstErrorView == null) firstErrorView = binding.nameLayout
         }
 
         // Apellido paterno
         if (apPaterno.isEmpty()) {
             binding.lastNameParentLayout.error = "Ingresa tu apellido paterno"
             if (firstErrorView == null) firstErrorView = binding.lastNameParentLayout
+        } else if (!nameRegex.matches(apPaterno)) {
+            binding.lastNameParentLayout.error = "Solo se permiten letras y espacios"
+            if (firstErrorView == null) firstErrorView = binding.lastNameParentLayout
         }
 
         // Apellido materno
         if (apMaterno.isEmpty()) {
             binding.lastNameMotherLayout.error = "Ingresa tu apellido materno"
+            if (firstErrorView == null) firstErrorView = binding.lastNameMotherLayout
+        } else if (!nameRegex.matches(apMaterno)) {
+            binding.lastNameMotherLayout.error = "Solo se permiten letras y espacios"
             if (firstErrorView == null) firstErrorView = binding.lastNameMotherLayout
         }
 

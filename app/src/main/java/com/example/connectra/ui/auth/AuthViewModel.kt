@@ -15,6 +15,7 @@ sealed class RegistrationResult {
     data class ErrorEmail(val message: String) : RegistrationResult()
     data class ErrorAlias(val message: String) : RegistrationResult()
     data class ErrorGeneral(val message: String) : RegistrationResult()
+    object Loading : RegistrationResult()
 }
 
 sealed class LoginResult {
@@ -45,8 +46,10 @@ class AuthViewModel(private val userRepository: UsuarioRepository, private val p
         avatar: ByteArray
     ) {
         viewModelScope.launch {
-            try {
+            _registrationStatus.postValue(RegistrationResult.Loading)
 
+            try {
+                // Crear el objeto
                 val nuevoUsuario = Usuario(
                     id_remoto = null,
                     correo = email,
@@ -58,29 +61,53 @@ class AuthViewModel(private val userRepository: UsuarioRepository, private val p
                     telefono = telefono,
                     direccion = direccion,
                     avatar = avatar,
-                    sincronizado = false
+                    sincronizado = true
                 )
 
-                val idLocal = userRepository.registerUserInLocalDB(nuevoUsuario)
-                val exitoServer = userRepository.registerUserInServer(nuevoUsuario)
-                if (exitoServer) {
-                    userRepository.marcarUsuarioComoSincronizado(idLocal)
-                }
+                // El repositorio intentará subirlo.
+
+                userRepository.registerUserInServer(nuevoUsuario)
+
+                // Si llegamos aquí, es que todo salió bien
                 _registrationStatus.postValue(RegistrationResult.Success)
 
             } catch (e: Exception) {
+                // Obtenemos el mensaje de error
+                val mensaje = e.message?.lowercase() ?: ""
+
                 when {
-                    e is SQLiteConstraintException && e.message != null -> {
-                        when {
-                            e.message!!.contains(".correo") ->
-                                _registrationStatus.postValue(RegistrationResult.ErrorEmail("El correo electrónico ya está registrado."))
-                            e.message!!.contains(".alias") ->
-                                _registrationStatus.postValue(RegistrationResult.ErrorAlias("El alias ya está en uso. Escribe otro."))
-                            else ->
-                                _registrationStatus.postValue(RegistrationResult.ErrorGeneral("Error al guardar en la base de datos."))
-                        }
+                    // ERROR DE ALIAS
+                    (mensaje.contains("duplicate") && mensaje.contains("alias")) -> {
+                        _registrationStatus.postValue(
+                            RegistrationResult.ErrorAlias("Error: Alias en uso")
+                        )
                     }
-                    else -> _registrationStatus.postValue(RegistrationResult.ErrorGeneral(e.message ?: "Error desconocido al registrar"))
+
+                    // ERROR DE CORREO
+                    (mensaje.contains("duplicate") && mensaje.contains("correo")) -> {
+                        _registrationStatus.postValue(
+                            RegistrationResult.ErrorEmail("Error: Correo en uso")
+                        )
+                    }
+
+                    // ERROR DE INTERNET
+                    (mensaje.contains("network_error") || mensaje.contains("connect") || mensaje.contains("failed to connect")) -> {
+                        _registrationStatus.postValue(
+                            RegistrationResult.ErrorGeneral("No tienes conexión a internet.")
+                        )
+                    }
+
+                    // CUALQUIER OTRO ERROR
+                    else -> {
+                        val textoLimpio = mensaje
+                            .replace("logic_error:", "")
+                            .replace("server_error:", "")
+                            .replace("java.lang.exception:", "")
+                            .trim()
+                            .replaceFirstChar { it.uppercase() }
+
+                        _registrationStatus.postValue(RegistrationResult.ErrorGeneral(textoLimpio))
+                    }
                 }
             }
         }
