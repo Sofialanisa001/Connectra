@@ -10,8 +10,8 @@ import com.example.connectra.data.model.Usuario
 @Dao
 interface UsuarioDao {
     // Inserta un usuario a la base de datos
-    @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertUsuario(usufindByIdRemotoario: Usuario): Long
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertUsuario(usuario: Usuario): Long
 
 
     // Login de un usuario

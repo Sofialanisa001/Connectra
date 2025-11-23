@@ -65,6 +65,7 @@ class BusquedaViewModel(
                     id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
                     id_comentario = null,
+                    target = "PUBLICACION",
                     tipo = tipoVoto,
                     estado = "ACTIVO"
                 )

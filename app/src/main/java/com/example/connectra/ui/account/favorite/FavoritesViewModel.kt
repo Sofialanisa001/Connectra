@@ -89,7 +89,7 @@ class FavoritesViewModel(
         viewModelScope.launch {
             val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
             val nuevoVoto: Voto = if (votoActual == null) {
-                Voto(id_usuario = loggedInUserId, id_publicacion = publicacionId, id_comentario = null, tipo = tipoVoto, estado = "ACTIVO")
+                Voto(id_usuario = loggedInUserId, id_publicacion = publicacionId, id_comentario = null, target = "PUBLICACION", tipo = tipoVoto, estado = "ACTIVO")
             } else {
                 if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
                     votoActual.copy(estado = "INACTIVO")

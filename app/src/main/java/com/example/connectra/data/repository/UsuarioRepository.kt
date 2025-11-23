@@ -117,56 +117,56 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
     }
 
 
-    suspend fun loginInServer(email: String, passwordPlana: String): Usuario? {
-        val hashed = hashPassword(passwordPlana) // Hasheamos una sola vez
-
-        try {
-            // INTENTO CONECTAR AL SERVIDOR
-            val dto = authDto(correo = email, contrasena = hashed)
-            val response = RetrofitClient.api.loginUsuario(dto)
-
-            if (response.isSuccessful && response.body()?.exito == true) {
-                // HAY INTERNET Y CREDENCIALES CORRECTAS
-                val u = response.body()!!.usuario!!
-
-                val avatarBytes = if (!u.avatar_base64.isNullOrEmpty())
-                    android.util.Base64.decode(u.avatar_base64, android.util.Base64.DEFAULT)
-                else ByteArray(0)
-
-                val usuarioRemoto = Usuario(
-                    id_usuario = 0, // Se generará ID local nuevo o se buscará el existente
-                    id_remoto = u.id_usuario,
-                    correo = email,
-                    contrasena = hashed,
-                    nombre = u.nombre,
-                    apellido_paterno = u.apellido_paterno,
-                    apellido_materno = u.apellido_materno,
-                    alias = u.alias,
-                    telefono = u.telefono,
-                    direccion = u.direccion,
-                    avatar = avatarBytes,
-                    sincronizado = true
-                )
-
-                // Guardar o Actualizar en Local para que funcione offline después
-                saveOrUpdateUserFromServer(usuarioRemoto)
-
-                // Devolvemos el usuario
-                return userDao.findUsuarioByCorreo(email)
-            } else {
-                // HAY INTERNET PERO CONTRASEÑA INCORRECTA
-                Log.e("LOGIN", "Servidor rechazó el login (Credenciales mal o error 400/500)")
-                return null
-            }
-
-        } catch (e: Exception) {
-            // NO HAY INTERNET O SERVIDOR APAGADO
-            Log.e("LOGIN", "Modo Offline activado: ${e.message}")
-
-            // BUSCAR LOCALMENTE
-            return userDao.findUsuarioByCredentials(email, hashed)
-        }
-    }
+//    suspend fun loginInServer(email: String, passwordPlana: String): Usuario? {
+//        val hashed = hashPassword(passwordPlana) // Hasheamos una sola vez
+//
+//        try {
+//            // INTENTO CONECTAR AL SERVIDOR
+//            val dto = authDto(correo = email, contrasena = hashed)
+//            val response = RetrofitClient.api.loginUsuario(dto)
+//
+//            if (response.isSuccessful && response.body()?.exito == true) {
+//                // HAY INTERNET Y CREDENCIALES CORRECTAS
+//                val u = response.body()!!.usuario!!
+//
+//                val avatarBytes = if (!u.avatar_base64.isNullOrEmpty())
+//                    android.util.Base64.decode(u.avatar_base64, android.util.Base64.DEFAULT)
+//                else ByteArray(0)
+//
+//                val usuarioRemoto = Usuario(
+//                    id_usuario = 0, // Se generará ID local nuevo o se buscará el existente
+//                    id_remoto = u.id_usuario,
+//                    correo = email,
+//                    contrasena = hashed,
+//                    nombre = u.nombre,
+//                    apellido_paterno = u.apellido_paterno,
+//                    apellido_materno = u.apellido_materno,
+//                    alias = u.alias,
+//                    telefono = u.telefono,
+//                    direccion = u.direccion,
+//                    avatar = avatarBytes,
+//                    sincronizado = true
+//                )
+//
+//                // Guardar o Actualizar en Local para que funcione offline después
+//                saveOrUpdateUserFromServer(usuarioRemoto)
+//
+//                // Devolvemos el usuario
+//                return userDao.findUsuarioByCorreo(email)
+//            } else {
+//                // HAY INTERNET PERO CONTRASEÑA INCORRECTA
+//                Log.e("LOGIN", "Servidor rechazó el login (Credenciales mal o error 400/500)")
+//                return null
+//            }
+//
+//        } catch (e: Exception) {
+//            // NO HAY INTERNET O SERVIDOR APAGADO
+//            Log.e("LOGIN", "Modo Offline activado: ${e.message}")
+//
+//            // BUSCAR LOCALMENTE
+//            return userDao.findUsuarioByCredentials(email, hashed)
+//        }
+//    }
 
 
     suspend fun findUserByCorreo(correo: String): Usuario? {
@@ -273,6 +273,64 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
         return nuevo.copy(id_usuario = idLocal)
     }
 
+    suspend fun loginAndSync(email: String, passwordPlana: String): Usuario? {
+        val hashed = hashPassword(passwordPlana)
+
+        Log.d("LOGIN_TRACE", "1. Iniciando LoginAndSync para: $email")
+
+        try {
+            val dto = authDto(correo = email, contrasena = hashed)
+            val response = RetrofitClient.api.loginUsuario(dto)
+
+            Log.d("LOGIN_TRACE", "2. Respuesta del servidor recibida. Código: ${response.code()}")
+
+            if (response.isSuccessful && response.body()?.exito == true) {
+                Log.d("LOGIN_TRACE", "3. Servidor dijo ÉXITO (Credenciales correctas)")
+
+                val uDto = response.body()!!.usuario!!
+                val usuarioRemoto = mapUsuarioAuthDtoToUsuario(uDto, email, hashed)
+
+                // Verificar si ya existe localmente
+                val usuarioLocal = userDao.findUsuarioByCorreo(email)
+
+                val usuarioFinal: Usuario
+
+                if (usuarioLocal != null) {
+                    Log.d("LOGIN_TRACE", "4A. Usuario YA existía localmente. Actualizando...")
+                    val usuarioActualizado = usuarioRemoto.copy(
+                        id_usuario = usuarioLocal.id_usuario
+                    )
+                    userDao.updateUsuario(usuarioActualizado)
+                    usuarioFinal = usuarioActualizado
+                } else {
+                    Log.d("LOGIN_TRACE", "4B. Usuario NO existía localmente. Insertando nuevo...")
+                    // Limpiar BD para asegurar sesión única
+                    userDao.clearUsuarios()
+
+                    val newId = userDao.insertUsuario(usuarioRemoto)
+                    Log.d("LOGIN_TRACE", "5. Insertado con ID local: $newId")
+
+                    usuarioFinal = usuarioRemoto.copy(id_usuario = newId.toInt())
+                }
+
+                return usuarioFinal
+
+            } else {
+                Log.e("LOGIN_TRACE", "3. ERROR: El servidor rechazó el login. Mensaje: ${response.body()?.mensaje}")
+                return null
+            }
+
+        } catch (e: Exception) {
+            Log.e("LOGIN_TRACE", "CRASH: Excepción en loginAndSync: ${e.message}")
+            e.printStackTrace()
+            throw e
+        }
+    }
+
+    suspend fun loginOffline(email: String, passwordPlana: String): Usuario? {
+        val hashed = hashPassword(passwordPlana)
+        return userDao.findUsuarioByCredentials(email, hashed)
+    }
 
     // Busca el usuario logueado
     suspend fun findUserById(id: Int): Usuario? {

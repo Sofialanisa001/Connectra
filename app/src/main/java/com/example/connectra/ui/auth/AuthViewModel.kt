@@ -119,49 +119,38 @@ class AuthViewModel(private val userRepository: UsuarioRepository, private val p
 
         viewModelScope.launch {
             try {
-                // intentar login local SIEMPRE primero
-                val usuarioLocal = userRepository.findUserByCredentials(email, pass)
+                // Login con Internet
+                // Si funciona, sincroniza (update o insert) internamente.
+                val usuarioLogueado = userRepository.loginAndSync(email, pass)
 
-                if (usuarioLocal != null) {
-                    _loginStatus.postValue(LoginResult.Success(usuarioLocal))
-                    return@launch
-                }
-
-                // intentar login remoto
-                val usuarioServer = try {
-                    userRepository.loginInServer(email, pass)
-                } catch (e: Exception) {
-                    // NO HAY INTERNET
-                    if (usuarioLocal != null) {
-                        // Deja entrar offline si ya estaba guardado
-                        _loginStatus.postValue(LoginResult.Success(usuarioLocal))
-                    } else {
-                        _loginStatus.postValue(LoginResult.Error("Sin conexión y sin datos locales"))
-                    }
-                    return@launch
-                }
-
-                // ai login remoto fue exitoso se guardarda localmente
-                if (usuarioServer != null) {
-
-                    // 1️⃣ borrar usuario local anterior y evitar UNIQUE ERROR
-                    userRepository.eliminarUsuariosLocales()
-
-                    // 2️⃣ insertar usuario recién obtenido del servidor
-                    val usuarioLocalFinal = userRepository.insertarUsuarioDesdeServidor(usuarioServer)
-
-                    // 3️⃣ subir pendientes del usuario anterior
+                if (usuarioLogueado != null) {
                     publicacionRepository.syncPendientes()
-
-                    // 4️⃣ devolver login correcto
-                    _loginStatus.postValue(LoginResult.Success(usuarioLocalFinal))
-                }
-                else {
-                    _loginStatus.postValue(LoginResult.Error("Correo o contraseña incorrectos"))
+                    _loginStatus.postValue(LoginResult.Success(usuarioLogueado))
+                } else {
+                    _loginStatus.postValue(LoginResult.Error("Credenciales incorrectas"))
                 }
 
             } catch (e: Exception) {
-                _loginStatus.postValue(LoginResult.Error(e.message ?: "Error desconocido"))
+                android.util.Log.e("LOGIN_DEBUG", "Error CRÍTICO al iniciar sesión: ${e.message}")
+                e.printStackTrace()
+
+                // FALLO DE INTERNET
+
+                // Buscar localmente
+                val usuarioOffline = userRepository.loginOffline(email, pass)
+
+                if (usuarioOffline != null) {
+                    // Sin internet, pero existe localmente -> Pasa
+                    _loginStatus.postValue(LoginResult.Success(usuarioOffline))
+                } else {
+                    // Sin internet y NO existe localmente -> Error
+                    val errorMsg = if (e.message?.contains("NETWORK") == true || e is java.io.IOException)
+                        "Sin conexión y usuario no encontrado en el dispositivo."
+                    else
+                        "Error: ${e.message}"
+
+                    _loginStatus.postValue(LoginResult.Error(errorMsg))
+                }
             }
         }
     }

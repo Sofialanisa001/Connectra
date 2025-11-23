@@ -222,6 +222,7 @@ class DetallePostViewModel(
                     id_usuario = ID_USUARIO_ACTUAL,
                     id_publicacion = publicacionId,
                     id_comentario = null,
+                    target = "PUBLICACION",
                     tipo = tipoVoto,
                     estado = "ACTIVO"
                 )
@@ -273,6 +274,7 @@ class DetallePostViewModel(
                     id_usuario = ID_USUARIO_ACTUAL,
                     id_publicacion = null,
                     id_comentario = comentarioId,
+                    target = "PUBLICACION",
                     tipo = tipoVoto,
                     estado = "ACTIVO"
                 )
