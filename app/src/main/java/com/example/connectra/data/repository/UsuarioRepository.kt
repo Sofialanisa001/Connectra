@@ -79,7 +79,7 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
     suspend fun saveOrUpdateUserFromServer(usuarioServer: Usuario) {
 
         // Buscar por correo
-        val existente = userDao.findUsuarioByCorreo(usuarioServer.correo)
+        val existente = userDao.findUsuarioByAlias(usuarioServer.alias)
 
         if (existente != null) {
             val actualizado = usuarioServer.copy(
@@ -257,6 +257,17 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
 
     suspend fun getUsuarioActual(): Usuario? {
         return userDao.getUsuarioActual()
+    }
+
+    suspend fun eliminarUsuariosLocales() {
+        userDao.clearUsuarios()
+    }
+
+
+    suspend fun insertarUsuarioDesdeServidor(serverUser: Usuario): Usuario {
+        val nuevo = serverUser.copy(id_usuario = 0)
+        val idLocal = userDao.insertUsuario(nuevo).toInt()
+        return nuevo.copy(id_usuario = idLocal)
     }
 
 

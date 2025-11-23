@@ -344,7 +344,7 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
             "PUBLICADO" -> {
                 findNavController().navigate(
                     R.id.feedFragment,
-                    null,
+                    bundleOf("startTab" to "feed"),
                     navOptions
                 )
             }

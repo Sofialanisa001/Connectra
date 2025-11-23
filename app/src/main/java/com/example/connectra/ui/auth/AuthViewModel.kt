@@ -143,14 +143,20 @@ class AuthViewModel(private val userRepository: UsuarioRepository, private val p
 
                 // ai login remoto fue exitoso se guardarda localmente
                 if (usuarioServer != null) {
+
+                    // 1️⃣ borrar usuario local anterior y evitar UNIQUE ERROR
+                    userRepository.eliminarUsuariosLocales()
+
+                    // 2️⃣ insertar usuario recién obtenido del servidor
+                    val usuarioLocalFinal = userRepository.insertarUsuarioDesdeServidor(usuarioServer)
+
+                    // 3️⃣ subir pendientes del usuario anterior
                     publicacionRepository.syncPendientes()
 
-                    userRepository.replaceLoggedUser(usuarioServer)
-
-                    val usuarioFinal = userRepository.findUserByCorreo(email)
-
-                    _loginStatus.postValue(LoginResult.Success(usuarioFinal!!))
-                } else {
+                    // 4️⃣ devolver login correcto
+                    _loginStatus.postValue(LoginResult.Success(usuarioLocalFinal))
+                }
+                else {
                     _loginStatus.postValue(LoginResult.Error("Correo o contraseña incorrectos"))
                 }
 

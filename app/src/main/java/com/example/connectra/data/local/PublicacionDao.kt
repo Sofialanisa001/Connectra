@@ -219,6 +219,17 @@ interface PublicacionDao {
     @Query("UPDATE publicaciones SET sincronizado = 1 WHERE id_publicacion = :id")
     suspend fun marcarComoSincronizado(id: Int)
 
+    @Query("DELETE FROM imagenes")
+    suspend fun borrarTodasLasImagenes()
+
+    @Query("DELETE FROM publicaciones")
+    suspend fun borrarTodasLasPublicaciones()
+
+    @Transaction
+    suspend fun borrarTodoElFeed() {
+        borrarTodasLasImagenes()
+        borrarTodasLasPublicaciones()
+    }
 
     // Obtener lo que falta para subir al servidor
     @Query("SELECT id_publicacion, id_usuario_remoto, id_usuario, titulo, descripcion, estado, fecha_creacion, fecha_modificacion, sincronizado FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'")
@@ -245,6 +256,11 @@ interface PublicacionDao {
 """)
     suspend fun actualizarEstadoPublicacionPorIdRemoto(idRemoto: Int, nuevoEstado: String)
 
+    @Query("DELETE FROM imagenes WHERE id_publicacion = :idRemoto")
+    suspend fun eliminarImagenesDePublicacion(idRemoto: Int)
+
+    @Query("DELETE FROM publicaciones WHERE id_publicacion = :idRemoto")
+    suspend fun eliminarPublicacion(idRemoto: Int)
 
 
 }

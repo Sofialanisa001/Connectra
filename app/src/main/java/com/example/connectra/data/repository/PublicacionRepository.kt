@@ -25,6 +25,20 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
         return publicacionDao.insertPublicacionConImagenes(publicacion, imagenes)
     }
 
+    suspend fun reemplazarPublicacionLocalConRemota(
+        idLocal: Int,
+        idRemoto: Int,
+        titulo: String,
+        descripcion: String?,
+        estado: String,
+        fecha: String
+    ) {
+        publicacionDao.reemplazarIdLocalConRemoto(idLocal, idRemoto)
+
+        publicacionDao.marcarComoSincronizado(idRemoto)
+
+        // NO insertar imágenes otra vez
+    }
     suspend fun crearPublicacionEnServidor(publicacion: Publicacion): Int? {
         return try {
             val idRemotoUsuario = publicacion.id_usuario_remoto
@@ -153,74 +167,75 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                 return
             }
 
-            usuarioDao.deleteUsuariosInvalidos()
-
             val publicacionesServidor = response.body()!!.datos
 
-            // 1. Obtener IDs remotos del servidor
-            val idsRemotosServidor = publicacionesServidor.map { it.id_publicacion }.toSet()
-
-            // 2. Obtener IDs locales REMOTOS (no los locales-autogenerados)
-            val idsLocalesRemotos = publicacionDao.getAllRemoteIds().toSet()
-
-            // 3. Identificar las publicaciones que ya no existen en servidor
-            val idsParaEliminar = idsLocalesRemotos.filter { it !in idsRemotosServidor }
-
-            // 4. Marcar esas publicaciones como ELIMINADO
-            idsParaEliminar.forEach { idRemoto ->
-                publicacionDao.actualizarEstadoPublicacionPorIdRemoto(
-                    idRemoto = idRemoto,
-                    nuevoEstado = "ELIMINADO"
-                )
-            }
-
-            // 5. Insertar / Actualizar publicaciones del servidor
+            // ---------------------------
+            // 1) CREAR / ACTUALIZAR USUARIOS PRIMERO
+            // ---------------------------
             for (pubDto in publicacionesServidor) {
 
                 val avatarBytes = if (!pubDto.avatar_usuario.isNullOrEmpty()) {
                     Base64.decode(pubDto.avatar_usuario, Base64.DEFAULT)
-                } else {
-                    ByteArray(0)
-                }
+                } else ByteArray(0)
 
-                // Obtener usuario local o crearlo
                 val existente = usuarioDao.findByIdRemoto(pubDto.id_usuario)
 
-                val usuarioLocal = if (existente == null) {
+                if (existente == null) {
+                    // Crear usuario remoto localmente
                     val nuevo = Usuario(
                         id_usuario = 0,
-                        id_remoto = pubDto.id_usuario,  // REMOTO
-
-                        // Generar correo único para evitar constraint UNIQUE
-                        correo = "remote_${pubDto.id_usuario}@placeholder",
-
+                        id_remoto = pubDto.id_usuario,
+                        correo = "remote_${pubDto.id_usuario}@placeholder",  // Asegura UNIQUE
                         contrasena = "",
                         nombre = "(remoto)",
                         apellido_paterno = "",
                         apellido_materno = "",
-
                         alias = pubDto.alias,
                         telefono = null,
                         direccion = null,
                         avatar = avatarBytes,
                         sincronizado = true
                     )
+                    usuarioDao.insertUsuario(nuevo)
 
-                    val idLocal = usuarioDao.insertUsuario(nuevo).toInt()
-                    nuevo.copy(id_usuario = idLocal)
                 } else {
-                    val updated = existente.copy(
-                        alias = pubDto.alias,
-                        avatar = avatarBytes,
-                        sincronizado = true
+                    // Actualizar datos
+                    usuarioDao.updateUsuario(
+                        existente.copy(
+                            alias = pubDto.alias,
+                            avatar = avatarBytes,
+                            sincronizado = true
+                        )
                     )
-                    usuarioDao.updateUsuario(updated)
-                    updated
                 }
+            }
 
-                // Publicación remota a entidad local
+            // ---------------------------
+            // 2) OBTENER LISTA DE IDS
+            // ---------------------------
+            val idsRemotosServidor = publicacionesServidor.map { it.id_publicacion }.toSet()
+            val idsLocalesRemotos = publicacionDao.getAllRemoteIds().toSet()
+
+            // ---------------------------
+            // 3) ELIMINAR PUBLICACIONES QUE YA NO EXISTEN EN SERVIDOR
+            // ---------------------------
+            val idsParaEliminar = idsLocalesRemotos.filter { it !in idsRemotosServidor }
+
+            for (idRemoto in idsParaEliminar) {
+                publicacionDao.eliminarImagenesDePublicacion(idRemoto)
+                publicacionDao.eliminarPublicacion(idRemoto)
+            }
+
+            // ---------------------------
+            // 4) INSERTAR / ACTUALIZAR PUBLICACIONES DEL SERVIDOR
+            // ---------------------------
+            for (pubDto in publicacionesServidor) {
+
+                val usuarioLocal = usuarioDao.findByIdRemoto(pubDto.id_usuario)
+                    ?: continue // No debería pasar porque arriba ya los creamos
+
                 val pubEntity = Publicacion(
-                    id_publicacion = pubDto.id_publicacion,  // remote ID
+                    id_publicacion = pubDto.id_publicacion,  // ID remoto
                     id_usuario = usuarioLocal.id_usuario,
                     id_usuario_remoto = pubDto.id_usuario,
                     titulo = pubDto.titulo,
@@ -243,9 +258,14 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                     )
                 }
 
-                // Inserta o reemplaza la publicación completa
+                // BORRAR IMÁGENES PREVIAS DE ESTA PUBLICACIÓN
+                publicacionDao.eliminarImagenesDePublicacion(pubDto.id_publicacion)
+
+                // INSERTAR PUBLICACIÓN Y SUS IMÁGENES
                 publicacionDao.insertPublicacionConImagenes(pubEntity, imagenesEntity)
             }
+
+            Log.d("FEED_SYNC", "Feed sincronizado correctamente")
 
         } catch (e: Exception) {
             Log.e("FEED_SYNC", "Error al sincronizar feed: ${e.message}")
@@ -355,11 +375,13 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
         Log.d("SYNC", "Encontradas ${pendientes.size} publicaciones pendientes")
 
         for (pub in pendientes) {
+
+            // solo sincronizar publicaciones que ya están marcadas como PUBLICADO
             if (pub.estado != "PUBLICADO") {
                 continue
             }
 
-            // subir la publicación
+            // 1. SUBIR publicación
             val idRemoto = crearPublicacionEnServidor(pub)
 
             if (idRemoto == null) {
@@ -367,26 +389,27 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                 continue
             }
 
-            // agarrar imágenes locales
+            // 2. Obtener imágenes locales
             val imagenes = publicacionDao.getImagenIdsPorPublicacion(pub.id_publicacion)
-                .map { idImagen ->
-                    publicacionDao.getImagenById(idImagen) // debes crear esta función si no la tienes
-                }.filterNotNull()
+                .map { idImg -> publicacionDao.getImagenById(idImg) }
+                .filterNotNull()
 
-            // subir cada imagen
+            // 3. Subir imágenes al servidor
             for (img in imagenes) {
                 crearImagenEnServidor(idRemoto, img)
             }
 
-            // marcar publicación como sincronizada
+            // 4. Reemplazar ID local (auto) por ID remoto ***IMPORTANTE***
             publicacionDao.reemplazarIdLocalConRemoto(
                 idLocal = pub.id_publicacion,
                 nuevoIdRemoto = idRemoto
             )
-            publicacionDao.marcarComoSincronizado(idRemoto)
 
+            // 5. Marcar como sincronizada AHORA usando el nuevo ID remoto
+            publicacionDao.marcarComoSincronizado(idRemoto)
 
             Log.d("SYNC", "Publicación ${pub.id_publicacion} sincronizada → remoto $idRemoto")
         }
     }
+
 }

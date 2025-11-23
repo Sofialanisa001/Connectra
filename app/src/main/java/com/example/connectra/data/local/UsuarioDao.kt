@@ -45,7 +45,8 @@ interface UsuarioDao {
     // Actualizar usuario
     @Query("SELECT * FROM usuarios WHERE correo = :correo LIMIT 1")
     suspend fun findUsuarioByCorreo(correo: String): Usuario?
-
+    @Query("SELECT * FROM usuarios WHERE alias = :alias LIMIT 1")
+    suspend fun findUsuarioByAlias(alias: String): Usuario?
     @Update
     suspend fun updateUsuario(usuario: Usuario)
 

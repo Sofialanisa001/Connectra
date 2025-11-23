@@ -22,22 +22,55 @@ class FeedViewModel(
 ) : ViewModel() {
     private val _publicaciones = MutableLiveData<List<PublicacionConDetalles>>()
     val publicaciones: LiveData<List<PublicacionConDetalles>> = _publicaciones
+    private var sincronizacionEnProgreso = false
 
     private val _isLoading = MutableLiveData<Boolean>()
     val isLoading: LiveData<Boolean> = _isLoading
 
     private val _error = MutableLiveData<String?>()
     val error: LiveData<String?> = _error
+    private var sincronizando = false
 
     init {
         cargarPublicaciones()
     }
 
+    suspend fun syncFull() {
+        if (sincronizando) return
+        sincronizando = true
+
+        try {
+            publicacionRepository.syncPendientes()
+            publicacionRepository.syncFeedConServidor()
+            cargarPublicaciones(showLoading = false)
+
+        } catch (e: Exception) {
+            _error.postValue("Error al sincronizar")
+        } finally {
+            sincronizando = false
+        }
+    }
+
+    /** SwipeRefresh o refresco silencioso */
+
+
+    suspend fun syncFeedConServidorSeguro() {
+        if (sincronizacionEnProgreso) return
+        sincronizacionEnProgreso = true
+
+        try {
+            publicacionRepository.syncFeedConServidor()
+            cargarPublicaciones(showLoading = false)
+        } finally {
+            sincronizacionEnProgreso = false
+        }
+    }
+
     // Función para obtener los datos
     fun cargarPublicaciones(showLoading: Boolean = true) {
         viewModelScope.launch {
-            if (showLoading) _isLoading.value = true
             try {
+                if (showLoading) _isLoading.value = true
                 val lista = publicacionRepository.getPublicacionesConDetalles()
 
                 for (pub in lista) {
@@ -60,6 +93,7 @@ class FeedViewModel(
     fun syncPendientes() = viewModelScope.launch {
         publicacionRepository.syncPendientes()
     }
+
 
 
     fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
@@ -137,9 +171,13 @@ class FeedViewModel(
     fun refrescarPublicaciones() {
         cargarPublicaciones(showLoading = true)
     }
+    suspend fun refrescarDatosSilenciosament2e() {
+        publicacionRepository.syncFeedConServidor()
+    }
 
     suspend fun refrescarDatosSilenciosamente() {
-        publicacionRepository.syncFeedConServidor()
+        if (sincronizando) return
+        syncFull()
     }
 
 }

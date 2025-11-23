@@ -42,6 +42,7 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
             application.comentarioRepository,
             loggedInUserId
         )
+
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -70,6 +71,16 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
 
             feedViewModel.refrescarDatosSilenciosamente()
         }
+
+        // SwipeRefresh
+        binding.swipeRefresh.setOnRefreshListener {
+            lifecycleScope.launch {
+                feedViewModel.syncFull()
+                //feedViewModel.refrescarDatosSilenciosamente()
+                binding.swipeRefresh.isRefreshing = false
+            }
+        }
+
     }
 
     override fun onResume() {
@@ -94,9 +105,6 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
             } catch (_: Exception) {}
         }
     }
-
-
-
 
 
 
@@ -132,7 +140,10 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
     // Conecta los LiveData del ViewModel a la UI
     private fun observeViewModel() {
         feedViewModel.publicaciones.observe(viewLifecycleOwner) { listaDePublicaciones ->
-            postAdapter.submitList(listaDePublicaciones)
+
+            val nuevaLista = listaDePublicaciones?.map { it.copy() }
+
+            postAdapter.submitList(nuevaLista)
         }
 
         feedViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->

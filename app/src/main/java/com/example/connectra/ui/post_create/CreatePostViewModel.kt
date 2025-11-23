@@ -85,15 +85,15 @@ class CreatePostViewModel(
                     }
 
                     // Guardar la publicación local con ID remoto correcto
-                    val publicacionFinal = publicacion.copy(
-                        id_publicacion = idRemotoPub,
-                        sincronizado = true
+                    repository.reemplazarPublicacionLocalConRemota(
+                        idLocal = publicacion.id_publicacion,
+                        idRemoto = idRemotoPub,
+                        titulo = publicacion.titulo,
+                        descripcion = publicacion.descripcion,
+                        estado = "PUBLICADO",
+                        fecha = publicacion.fecha_creacion
                     )
 
-                    repository.insertarPublicacionConImagenesSinGenerarId(
-                        publicacionFinal,
-                        imagenes
-                    )
 
                     _creationStatus.postValue(PostCreationResult.Success)
                     return@launch
