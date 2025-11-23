@@ -53,6 +53,9 @@ class AccountViewModel(private val userRepository: UsuarioRepository) : ViewMode
                 }
 
             } catch (e: Exception) {
+                android.util.Log.e("ERROR_PERFIL", "Error crudo: ${e.message}")
+                e.printStackTrace()
+
                 val mensaje = e.message?.lowercase() ?: ""
 
                 when {

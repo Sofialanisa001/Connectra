@@ -97,6 +97,10 @@ class EditPerfilFragment : Fragment(R.layout.fragment_edit_perfil) {
                 is UpdateResult.ErrorGeneral -> {
                     binding.generalErrorText.text = result.message
                     binding.generalErrorText.visibility = View.VISIBLE
+
+                    binding.scrollContainer.post {
+                        binding.scrollContainer.smoothScrollTo(0, binding.generalErrorText.top)
+                    }
                 }
             }
         }
@@ -205,7 +209,11 @@ class EditPerfilFragment : Fragment(R.layout.fragment_edit_perfil) {
         telefono: String?, direccion: String?
     ): View? {
         val passwordRegex = Regex("^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z]).{10,}$")
+
         val phoneRegex = Regex("^[0-9]{10}$")
+
+        val nameRegex = Regex("^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\\s]+$")
+
         var firstErrorView: View? = null
 
 
@@ -226,13 +234,22 @@ class EditPerfilFragment : Fragment(R.layout.fragment_edit_perfil) {
         if (nombre.isEmpty()) {
             binding.nameLayout.error = "Ingresa tu nombre"
             if (firstErrorView == null) firstErrorView = binding.nameLayout
+        } else if (!nameRegex.matches(nombre)) {
+            binding.nameLayout.error = "Solo se permiten letras"
+            if (firstErrorView == null) firstErrorView = binding.nameLayout
         }
         if (apPaterno.isEmpty()) {
             binding.lastNameParentLayout.error = "Ingresa tu apellido paterno"
             if (firstErrorView == null) firstErrorView = binding.lastNameParentLayout
+        } else if (!nameRegex.matches(apPaterno)) {
+            binding.lastNameParentLayout.error = "Solo se permiten letras"
+            if (firstErrorView == null) firstErrorView = binding.lastNameParentLayout
         }
         if (apMaterno.isEmpty()) {
             binding.lastNameMotherLayout.error = "Ingresa tu apellido materno"
+            if (firstErrorView == null) firstErrorView = binding.lastNameMotherLayout
+        } else if (!nameRegex.matches(apMaterno)) {
+            binding.lastNameMotherLayout.error = "Solo se permiten letras"
             if (firstErrorView == null) firstErrorView = binding.lastNameMotherLayout
         }
         if (alias.isEmpty()) {

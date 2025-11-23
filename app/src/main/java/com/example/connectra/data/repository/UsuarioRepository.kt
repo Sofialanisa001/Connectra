@@ -177,7 +177,7 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
 
         val passParaEnviar = if (!nuevaPassPlana.isNullOrEmpty()) hashPassword(nuevaPassPlana) else ""
 
-        val avatarBase64 = android.util.Base64.encodeToString(usuario.avatar, android.util.Base64.DEFAULT)
+        val avatarBase64 = android.util.Base64.encodeToString(usuario.avatar, android.util.Base64.NO_WRAP)
 
         val dto = ActualizarUsuarioDto(
             id_usuario = usuario.id_remoto ?: 0,
@@ -215,6 +215,9 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
             }
 
         } catch (e: java.io.IOException) {
+            Log.e("ERROR_REAL", "Causa del fallo: ${e.message}")
+            e.printStackTrace()
+
             throw Exception("NETWORK_ERROR: Necesitas internet para actualizar tu perfil.")
         } catch (e: Exception) {
             throw e
