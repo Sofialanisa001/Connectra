@@ -4,9 +4,7 @@ import android.util.Log
 import com.example.connectra.data.local.ComentarioDao
 import com.example.connectra.data.model.Comentario
 import com.example.connectra.data.model.ComentarioConUsuario
-import com.example.connectra.data.remoto.ComentarioRemotoDto
 import com.example.connectra.data.remoto.ComentarioRemotoDtoCrear
-import com.example.connectra.data.remoto.CrearPublicacionDto
 import com.example.connectra.data.remoto.RetrofitClient
 
 class ComentarioRepository(private val comentarioDao: ComentarioDao) {
@@ -18,23 +16,24 @@ class ComentarioRepository(private val comentarioDao: ComentarioDao) {
 
     suspend fun crearComentarioServer(comentario: Comentario, localId: Int, userId: Int): Int? {
         return try {
+            Log.e("API_COM", "remote i id_padre: $userId")
 
             val dto = ComentarioRemotoDtoCrear(
                 id_publicacion = comentario.id_publicacion,
                 id_usuario = userId,
-                id_padre = comentario.id_padre,
+                id_padre = comentario.id_padre_remoto,
                 comentario = comentario.comentario,
                 fecha_creacion = comentario.fecha_hora_creacion
             )
-            Log.d("API_PUB", "Respuesta crear-comentario: code=${dto}")
+            Log.e("API_COM", "remote i id_padre: $dto")
 
             val response = RetrofitClient.api.crearComentarioServer(dto)
 
-            Log.d("API_PUB", "Respuesta crear-comentario: code=${response.code()}, body=${response.body()}")
-
             if (response.isSuccessful && response.body()?.exito == true) {
                 val remoteId = response.body()!!.id_comentario!!
-                comentarioDao.actualizarIdRemoto(localId, remoteId)
+                val id_padre = comentario.id_padre_remoto
+                Log.e("API_COM", "remote id: $remoteId id_padre: $id_padre")
+                comentarioDao.actualizarIdRemoto(localId, remoteId, id_padre)
                 remoteId
             } else {
                 null

@@ -187,7 +187,7 @@ data class ComentarioRemotoDtoCrear(
 data class RespuestaGenericaComentario(
     val exito: Boolean,
     val mensaje: String,
-    val id_comentario: Int? = null
+    val id_comentario: Int? = null,
 )
 
 

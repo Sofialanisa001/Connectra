@@ -44,8 +44,15 @@ interface ComentarioDao {
     @Query("SELECT COUNT(*) FROM comentarios WHERE id_publicacion = :publicacionId")
     suspend fun getComentarioCountForPublicacion(publicacionId: Int): Int
 
-    @Query("UPDATE comentarios SET id_comentario = :remoteId, sincronizado = 1 WHERE id_comentario = :localId")
-    suspend fun actualizarIdRemoto(localId: Int, remoteId: Int)
+    @Query("""
+    UPDATE comentarios 
+    SET id_comentario_remoto = :remoteId,
+        id_padre_remoto = :remoteIdPadre,
+        sincronizado = 1
+    WHERE id_comentario = :localId
+    """)
+    suspend fun actualizarIdRemoto(localId: Int, remoteId: Int, remoteIdPadre: Int?)
+
 
     @Query("SELECT * FROM comentarios WHERE sincronizado = 0")
     suspend fun getComentariosPendientes(): List<Comentario>

@@ -123,23 +123,21 @@ class DetallePostViewModel(
 
                 // crear comentario local
                 val nuevoComentario = Comentario(
+                    id_comentario_remoto = null,
                     id_publicacion = publicacionId,
                     id_usuario = usuarioLocal.id_usuario,
                     id_usuario_remoto = usuarioRemoto?.id_remoto?.toInt()!!,
                     id_padre = null,
+                    id_padre_remoto = null,
                     comentario = texto,
                     fecha_hora_creacion = getTimestampActual(),
-                    sincronizado = false,
-                    id_comentario_remoto = null
+                    sincronizado = false
                 )
-
-                Log.d("aadsadsad", "comentario: $nuevoComentario") // si llega
 
                 // insertar localmente y obtener ID local
                 val localId = withContext(Dispatchers.IO) {
                     comentarioRepository.insertarComentario(nuevoComentario)
                 }
-                Log.d("aadsadsad", "localId: $localId") // no llega
 
                 // intentar sincronizar con servidor
                 val remoteId = comentarioRepository.crearComentarioServer(nuevoComentario, localId,  usuarioRemoto.id_remoto)
@@ -164,22 +162,49 @@ class DetallePostViewModel(
 
 
     fun agregarRespuesta(comentarioPadre: ComentarioConUsuario, textoRespuesta: String) {
-        viewModelScope.launch {
-            val nuevaRespuesta = Comentario(
-                id_publicacion = publicacionId,
-                id_usuario = ID_USUARIO_ACTUAL,
-                id_usuario_remoto = ID_USUARIO_ACTUAL,
-                id_padre = comentarioPadre.comentario.id_comentario,
-                comentario = textoRespuesta,
-                fecha_hora_creacion = getTimestampActual(),
-                sincronizado = false,
-                id_comentario_remoto = null
-            )
-            comentarioRepository.insertarComentario(nuevaRespuesta)
+        viewModelScope.launch(handler) {
+            try {
+                val usuarioLocal = usuarioRepository.findUserById(ID_USUARIO_ACTUAL)
+                    ?: throw Exception("No se encontró usuario con id $ID_USUARIO_ACTUAL")
 
-            cargarRespuestas(comentarioPadre)
+                val usuarioRemoto = usuarioRepository.findUserById(usuarioLocal.id_usuario)
 
-            recargarContadorComentarios()
+                // crear comentario local
+                val nuevoComentario = Comentario(
+                    id_comentario_remoto = null,
+                    id_publicacion = publicacionId,
+                    id_usuario = usuarioLocal.id_usuario,
+                    id_usuario_remoto = usuarioRemoto?.id_remoto?.toInt()!!,
+                    id_padre = comentarioPadre.comentario.id_comentario,
+                    id_padre_remoto = comentarioPadre.comentario.id_comentario_remoto,
+                    comentario = textoRespuesta,
+                    fecha_hora_creacion = getTimestampActual(),
+                    sincronizado = false
+                )
+
+                // insertar localmente y obtener ID local
+                val localId = withContext(Dispatchers.IO) {
+                    comentarioRepository.insertarComentario(nuevoComentario)
+                }
+
+                // intentar sincronizar con servidor
+                val remoteId = comentarioRepository.crearComentarioServer(nuevoComentario, localId,  usuarioRemoto.id_remoto)
+
+                if (remoteId != null) {
+                    // Ya está sincronizado
+                    Log.e("API_COM", "se logro creoar comentario")
+
+                } else {
+                    Log.e("API_COM", "No se pudo sincronizar comentario padre")
+                }
+
+                // 5️Refrescar UI
+                recargarComentarios()
+                recargarContadorComentarios()
+
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
