@@ -1,12 +1,19 @@
 package com.example.connectra.ui.post_detail
 
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.connectra.data.model.*
+import com.example.connectra.data.remoto.ComentarioRemotoDtoCrear
+import com.example.connectra.data.remoto.CrearPublicacionDto
+import com.example.connectra.data.remoto.RetrofitClient
 import com.example.connectra.data.repository.*
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -54,6 +61,44 @@ class DetallePostViewModel(
     private fun cargarDatos() {
         viewModelScope.launch {
             try {
+                // cargar cosas locales primero
+                _publicacion.value = publicacionRepository.getPublicacionPorId(publicacionId)
+
+                recargarContadoresVotos()
+
+                _votoUsuario.value = votoRepository.getVotoPublicacion(publicacionId, ID_USUARIO_ACTUAL)
+                _isFavorito.value = favoritoRepository.isFavorito(publicacionId, ID_USUARIO_ACTUAL)
+
+                // sincronizar comentarios pendientes si hay internet
+                try {
+                    val usuarioLocal = usuarioRepository.findUserById(ID_USUARIO_ACTUAL)
+                    val usuarioRemoto = usuarioRepository.findUserById(usuarioLocal!!.id_usuario)
+                    comentarioRepository.syncPendientes(usuarioRemoto?.id_remoto!!)
+                } catch (e: Exception) {
+                    Log.e("SYNC_COM", "No se pudo sincronizar offline → online")
+                }
+
+                // descargar del server
+                try {
+                    comentarioRepository.descargarComentariosDesdeServer(publicacionId)
+                } catch (e: Exception) {
+                    Log.e("SYNC_COM", "No se pudo obtener comentarios online")
+                }
+
+                // recargar ui
+                recargarComentarios()
+                recargarContadorComentarios()
+
+            } catch (e: Exception) {
+                _error.value = "Error al cargar los datos: ${e.message}"
+            }
+        }
+    }
+
+
+    /*private fun cargarDatos() {
+        viewModelScope.launch {
+            try {
                 _publicacion.value = publicacionRepository.getPublicacionPorId(publicacionId)
 
                 recargarContadoresVotos()
@@ -62,14 +107,20 @@ class DetallePostViewModel(
                 _isFavorito.value = favoritoRepository.isFavorito(publicacionId, ID_USUARIO_ACTUAL)
 
                 recargarComentarios()
-
                 recargarContadorComentarios()
+
+                try {
+                    favoritoRepository.syncPendientes()
+
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
 
             } catch (e: Exception) {
                 _error.value = "Error al cargar los datos: ${e.message}"
             }
         }
-    }
+    }*/
 
     private suspend fun recargarComentarios() {
         val comentariosRaiz = comentarioRepository.getComentariosRaiz(publicacionId)
@@ -83,44 +134,115 @@ class DetallePostViewModel(
     }
 
     private suspend fun recargarContadoresVotos() {
-        _likeCount.value = votoRepository.getLikesPublicacion(publicacionId)
-        _dislikeCount.value = votoRepository.getDislikesPublicacion(publicacionId)
+        val pubActualizada = publicacionRepository.getPublicacionPorId(publicacionId) ?: return
+
+        pubActualizada.likeCount = pubActualizada.publicacion.likes!!
+        pubActualizada.dislikeCount = pubActualizada.publicacion.dislikes!!
+        _dislikeCount.value = pubActualizada.publicacion.dislikes!!
+        _likeCount.value = pubActualizada.publicacion.likes!!
+        /*_likeCount.value = votoRepository.getLikesPublicacion(publicacionId)
+        _dislikeCount.value = votoRepository.getDislikesPublicacion(publicacionId)*/
     }
 
     private suspend fun recargarContadorComentarios() {
         _totalComentarioCount.value = comentarioRepository.getComentarioCountForPublicacion(publicacionId)
     }
+    val handler = CoroutineExceptionHandler { _, t ->
+        Log.e("COROUTINE", "Error: ${t.message}", t)
+    }
 
     fun agregarComentario(texto: String) {
-        viewModelScope.launch {
-            val nuevoComentario = Comentario(
-                id_publicacion = publicacionId,
-                id_usuario = ID_USUARIO_ACTUAL,
-                id_padre = null,
-                comentario = texto,
-                fecha_hora_creacion = getTimestampActual()
-            )
-            comentarioRepository.insertarComentario(nuevoComentario)
+        viewModelScope.launch(handler) {
+            try {
+                val usuarioLocal = usuarioRepository.findUserById(ID_USUARIO_ACTUAL)
+                    ?: throw Exception("No se encontró usuario con id $ID_USUARIO_ACTUAL")
 
-            recargarComentarios()
-            recargarContadorComentarios()
+                val usuarioRemoto = usuarioRepository.findUserById(usuarioLocal.id_usuario)
+
+                // crear comentario local
+                val nuevoComentario = Comentario(
+                    id_comentario_remoto = null,
+                    id_publicacion = publicacionId,
+                    id_usuario = usuarioLocal.id_usuario,
+                    id_usuario_remoto = usuarioRemoto?.id_remoto?.toInt()!!,
+                    id_padre = null,
+                    id_padre_remoto = null,
+                    comentario = texto,
+                    fecha_hora_creacion = getTimestampActual(),
+                    sincronizado = false
+                )
+
+                // insertar localmente y obtener ID local
+                val localId = withContext(Dispatchers.IO) {
+                    comentarioRepository.insertarComentario(nuevoComentario)
+                }
+
+                // intentar sincronizar con servidor
+                val remoteId = comentarioRepository.crearComentarioServer(nuevoComentario, localId,  usuarioRemoto.id_remoto)
+
+                if (remoteId != null) {
+                    // Ya está sincronizado
+                    Log.e("API_COM", "se logro creoar comentario")
+
+                } else {
+                    Log.e("API_COM", "No se pudo sincronizar comentario padre")
+                }
+
+                // 5️Refrescar UI
+                recargarComentarios()
+                recargarContadorComentarios()
+
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
+
     fun agregarRespuesta(comentarioPadre: ComentarioConUsuario, textoRespuesta: String) {
-        viewModelScope.launch {
-            val nuevaRespuesta = Comentario(
-                id_publicacion = publicacionId,
-                id_usuario = ID_USUARIO_ACTUAL,
-                id_padre = comentarioPadre.comentario.id_comentario,
-                comentario = textoRespuesta,
-                fecha_hora_creacion = getTimestampActual()
-            )
-            comentarioRepository.insertarComentario(nuevaRespuesta)
+        viewModelScope.launch(handler) {
+            try {
+                val usuarioLocal = usuarioRepository.findUserById(ID_USUARIO_ACTUAL)
+                    ?: throw Exception("No se encontró usuario con id $ID_USUARIO_ACTUAL")
 
-            cargarRespuestas(comentarioPadre)
+                val usuarioRemoto = usuarioRepository.findUserById(usuarioLocal.id_usuario)
 
-            recargarContadorComentarios()
+                // crear comentario local
+                val nuevoComentario = Comentario(
+                    id_comentario_remoto = null,
+                    id_publicacion = publicacionId,
+                    id_usuario = usuarioLocal.id_usuario,
+                    id_usuario_remoto = usuarioRemoto?.id_remoto?.toInt()!!,
+                    id_padre = comentarioPadre.comentario.id_comentario,
+                    id_padre_remoto = comentarioPadre.comentario.id_comentario_remoto,
+                    comentario = textoRespuesta,
+                    fecha_hora_creacion = getTimestampActual(),
+                    sincronizado = false
+                )
+
+                // insertar localmente y obtener ID local
+                val localId = withContext(Dispatchers.IO) {
+                    comentarioRepository.insertarComentario(nuevoComentario)
+                }
+
+                // intentar sincronizar con servidor
+                val remoteId = comentarioRepository.crearComentarioServer(nuevoComentario, localId,  usuarioRemoto.id_remoto)
+
+                if (remoteId != null) {
+                    // Ya está sincronizado
+                    Log.e("API_COM", "se logro creoar comentario")
+
+                } else {
+                    Log.e("API_COM", "No se pudo sincronizar comentario padre")
+                }
+
+                // 5️Refrescar UI
+                recargarComentarios()
+                recargarContadorComentarios()
+
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
@@ -212,6 +334,65 @@ class DetallePostViewModel(
         this.userVote = votoRepository.getVotoComentario(this.comentario.id_comentario, ID_USUARIO_ACTUAL)
     }
 
+    fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
+        viewModelScope.launch {
+
+            val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+            val nuevoVoto: Voto = when {
+                votoActual == null -> Voto(
+                    id_usuario = loggedInUserId,
+                    id_publicacion = publicacionId,
+                    id_comentario = null,
+                    target = "PUBLICACION",
+                    tipo = tipoVoto,
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
+                )
+
+                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" ->
+                    votoActual.copy(
+                        estado = "INACTIVO",
+                        sincronizado = false,
+                        estado_local = "ELIMINADO"
+                    )
+
+                else ->
+                    votoActual.copy(
+                        tipo = tipoVoto,
+                        estado = "ACTIVO",
+                        sincronizado = false,
+                        estado_local = "ACTUALIZADO"
+                    )
+            }
+
+            // Guardar en local inmediatamente
+            votoRepository.upsertVoto(nuevoVoto)
+
+            // Enviar al servidor
+            val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
+
+            if (enviado) {
+
+                if (nuevoVoto.estado == "INACTIVO") {
+                    // Borrar local sí o sí
+                    votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
+                    _votoUsuario.value = null
+                } else {
+                    // Obtener ID asignado por Room
+                    val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+                    votoFinal?.let { votoRepository.marcarComoSincronizado(it.id_voto) }
+                    _votoUsuario.value = votoFinal
+                }
+            }
+
+            // SIEMPRE refrescar contadores al final
+            recargarContadoresVotos()
+        }
+    }
+
+
     fun toggleVoto(tipoVoto: String) {
         viewModelScope.launch {
             val votoActual = votoRepository.getVotoPublicacion(publicacionId, ID_USUARIO_ACTUAL)
@@ -222,14 +403,38 @@ class DetallePostViewModel(
                     id_usuario = ID_USUARIO_ACTUAL,
                     id_publicacion = publicacionId,
                     id_comentario = null,
+                    target = "PUBLICACION",
                     tipo = tipoVoto,
-                    estado = "ACTIVO"
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
                 )
+                if (tipoVoto == "LIKE") publicacionRepository.incrementarLike(publicacionId)
+                else publicacionRepository.incrementarDislike(publicacionId)
             } else {
                 if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
-                    nuevoVoto = votoActual.copy(estado = "INACTIVO")
+                    nuevoVoto = votoActual.copy(
+                        estado = "INACTIVO",
+                        sincronizado = false,
+                        estado_local = "ELIMINADO"
+                    )
+                    if (tipoVoto == "LIKE") publicacionRepository.decrementarLike(publicacionId)
+                    else publicacionRepository.decrementarDislike(publicacionId)
+
                 } else {
-                    nuevoVoto = votoActual.copy(tipo = tipoVoto, estado = "ACTIVO")
+                    nuevoVoto = votoActual.copy(
+                        tipo = tipoVoto,
+                        estado = "ACTIVO",
+                        sincronizado = false,
+                        estado_local = "ACTUALIZADO"
+                    )
+                    if (tipoVoto == "LIKE") {
+                        publicacionRepository.incrementarLike(publicacionId)
+                        publicacionRepository.decrementarDislike(publicacionId)
+                    } else {
+                        publicacionRepository.incrementarDislike(publicacionId)
+                        publicacionRepository.decrementarLike(publicacionId)
+                    }
                 }
             }
 
@@ -238,6 +443,8 @@ class DetallePostViewModel(
             recargarContadoresVotos()
         }
     }
+
+
 
     fun toggleFavorito() {
         viewModelScope.launch {
@@ -248,18 +455,23 @@ class DetallePostViewModel(
                 nuevoFavorito = Favorito(
                     id_usuario = ID_USUARIO_ACTUAL,
                     id_publicacion = publicacionId,
-                    estado = "ACTIVO"
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
                 )
             } else {
-                if (favoritoActual.estado == "ACTIVO") {
-                    nuevoFavorito = favoritoActual.copy(estado = "INACTIVO")
-                } else {
-                    nuevoFavorito = favoritoActual.copy(estado = "ACTIVO")
-                }
+                val nuevoEstado = if (favoritoActual.estado == "ACTIVO") "INACTIVO" else "ACTIVO"
+                nuevoFavorito = favoritoActual.copy(
+                    estado = nuevoEstado,
+                    sincronizado = false,
+                    estado_local = "ACTUALIZADO"
+                )
             }
 
-            favoritoRepository.upsertFavorito(nuevoFavorito)
             _isFavorito.value = (nuevoFavorito.estado == "ACTIVO")
+
+            favoritoRepository.upsertFavorito(nuevoFavorito)
+
         }
     }
 
@@ -270,11 +482,14 @@ class DetallePostViewModel(
 
             if (votoActual == null) {
                 nuevoVoto = Voto(
-                    id_usuario = ID_USUARIO_ACTUAL,
-                    id_publicacion = null,
-                    id_comentario = comentarioId,
+                    id_usuario = loggedInUserId,
+                    id_publicacion = publicacionId,
+                    id_comentario = null,
+                    target = "PUBLICACION",
                     tipo = tipoVoto,
-                    estado = "ACTIVO"
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
                 )
             } else {
                 if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {

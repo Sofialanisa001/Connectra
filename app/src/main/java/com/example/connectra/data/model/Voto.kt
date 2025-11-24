@@ -2,6 +2,7 @@ package com.example.connectra.data.model
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
@@ -25,6 +26,9 @@ import androidx.room.PrimaryKey
             childColumns = ["id_comentario"],
             onDelete = ForeignKey.CASCADE
         )
+    ],
+    indices = [
+        Index(value = ["id_usuario", "id_publicacion"], unique = true)
     ]
 )
 data class Voto(

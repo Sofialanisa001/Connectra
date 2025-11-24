@@ -8,6 +8,7 @@ import com.example.connectra.data.model.Imagen
 import com.example.connectra.data.model.Publicacion
 import com.example.connectra.data.repository.PublicacionRepository
 import com.example.connectra.data.repository.UsuarioRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -45,14 +46,16 @@ class CreatePostViewModel(
 
                 val publicacion = Publicacion(
                     id_publicacion = 0,
-                    id_usuario = usuarioLocal.id_usuario,           // ID local
-                    id_usuario_remoto = usuarioLocal.id_remoto,     // ID remoto del usuario
+                    id_usuario = usuarioLocal.id_usuario,
+                    id_usuario_remoto = usuarioLocal.id_remoto,
                     titulo = titulo,
                     descripcion = descripcion,
                     estado = estado,
                     fecha_creacion = timestamp,
                     fecha_modificacion = timestamp,
-                    sincronizado = false
+                    sincronizado = false,
+                    likes = null,
+                    dislikes = null
                 )
 
                 val imagenes = listaImagenes.map { (bytes, desc) ->
@@ -65,53 +68,23 @@ class CreatePostViewModel(
                         fecha_creacion = timestamp,
                         fecha_modificacion = timestamp
                     )
-                }
-
-                // Si NO hay internet o es borrador solo guardar local
-                if (estado != "PUBLICADO" || usuarioLocal.id_remoto == null) {
-                    repository.crearPublicacion(publicacion, imagenes)
-                    _creationStatus.postValue(PostCreationResult.Success)
-                    return@launch
-                }
-
-                // Subir publicación al servidor
-                val idRemotoPub = repository.crearPublicacionEnServidor(publicacion)
-
-                if (idRemotoPub != null) {
-
-                    // Subir imágenes al servidor
-                    for (img in imagenes) {
-                        repository.crearImagenEnServidor(idRemotoPub, img)
                     }
 
-                    // Guardar la publicación local con ID remoto correcto
-                    repository.reemplazarPublicacionLocalConRemota(
-                        idLocal = publicacion.id_publicacion,
-                        idRemoto = idRemotoPub,
-                        titulo = publicacion.titulo,
-                        descripcion = publicacion.descripcion,
-                        estado = "PUBLICADO",
-                        fecha = publicacion.fecha_creacion
-                    )
-
+                    //  guardar en local
+                    val idLocal = repository.crearPublicacion(publicacion, imagenes)
 
                     _creationStatus.postValue(PostCreationResult.Success)
-                    return@launch
+
+                } catch (e: Exception) {
+                    _creationStatus.postValue(
+                        PostCreationResult.Error(e.message ?: "Error al guardar")
+                    )
                 }
-
-                //  si falló la subida se guarda como pendiente
-                repository.crearPublicacion(publicacion, imagenes)
-                _creationStatus.postValue(PostCreationResult.Success)
-
-            } catch (e: Exception) {
-                _creationStatus.postValue(
-                    PostCreationResult.Error(e.message ?: "Error al guardar")
-                )
             }
         }
-    }
 
-    fun debugUsuarioActual(id: Int) {
+
+        fun debugUsuarioActual(id: Int) {
         viewModelScope.launch {
             try {
                 userRepository.debugUsuarioActual(id)

@@ -44,7 +44,6 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
 
     // ViewModels
     private val createPostViewModel: CreatePostViewModel by viewModels {
-
         CreatePostViewModelFactory(
             (requireActivity().application as ConnectraApplication).publicacionRepository,
             (requireActivity().application as ConnectraApplication).userRepository
@@ -113,7 +112,6 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
         }
 
         createPostViewModel.creationStatus.observe(viewLifecycleOwner) { result ->
-            // Reactivamos el botón por si falló y quiere intentar de nuevo
             binding.btnPublicar.isEnabled = true
 
             when (result) {
@@ -214,7 +212,7 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
 
             // Redimensiona el bitmap para no ocupar tanta memoria
             val rotatedBitmap = fixImageRotation(uri, originalBitmap)
-            val resized = resizeBitmap(rotatedBitmap, 600) // Redimensiona a 600px max
+            val resized = resizeBitmap(rotatedBitmap, 600)
 
             listaFotos.add(FotoItem(bitmap = resized))
             fotoAdapter.notifyItemInserted(listaFotos.size - 1)
@@ -249,7 +247,7 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val listaImagenesBytes = listaFotos.map { fotoItem ->
                 val outputStream = ByteArrayOutputStream()
-                fotoItem.bitmap.compress(Bitmap.CompressFormat.PNG, 90, outputStream)
+                fotoItem.bitmap.compress(Bitmap.CompressFormat.JPEG, 88, outputStream)
                 Pair(outputStream.toByteArray(), fotoItem.descripcion)
             }
 
@@ -344,7 +342,9 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
             "PUBLICADO" -> {
                 findNavController().navigate(
                     R.id.feedFragment,
-                    bundleOf("startTab" to "feed"),
+                    bundleOf(
+                        "startTab" to "feed"
+                    ),
                     navOptions
                 )
             }

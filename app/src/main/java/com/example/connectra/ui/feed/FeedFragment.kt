@@ -3,6 +3,7 @@ package com.example.connectra.ui.feed
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -26,6 +27,7 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
 
     private var _binding: FragmentFeedBinding? = null
     private val binding get() = _binding!!
+    private var user: Int = 0
 
     private lateinit var postAdapter: PostAdapter
 
@@ -34,7 +36,7 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
 
         val sharedPrefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
         val loggedInUserId = sharedPrefs.getInt("LOGGED_IN_USER_ID", -1)
-
+        user = loggedInUserId
         FeedViewModelFactory(
             application.publicacionRepository,
             application.votoRepository,
@@ -67,24 +69,46 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
 
             delay(150)
 
-            feedViewModel.syncPendientes()
+            /*feedViewModel.syncPendientes()
 
-            feedViewModel.refrescarDatosSilenciosamente()
+            feedViewModel.refrescarDatosSilenciosamente()*/
+            feedViewModel.syncFull()
+
+            val nuevoPost = arguments?.getBoolean("nuevoPost") == true
+
+            if (nuevoPost) {
+                binding.postsRecyclerView.scrollToPosition(0)
+            }
+
+
         }
 
         // SwipeRefresh
         binding.swipeRefresh.setOnRefreshListener {
             lifecycleScope.launch {
+                /*feedViewModel.syncVotosPendientes()
+                feedViewModel.syncPendientes()
+                feedViewModel.syncVotosUsuarioa(user)
+
+                feedViewModel.refrescarDatosSilenciosamente()*/
                 feedViewModel.syncFull()
-                //feedViewModel.refrescarDatosSilenciosamente()
+
                 binding.swipeRefresh.isRefreshing = false
             }
         }
+
 
     }
 
     override fun onResume() {
         super.onResume()
+
+        // refrescar feed del servidor cuando regrese al fragment
+        /*lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                feedViewModel.cargarPublicaciones(showLoading = false)
+            } catch (_: Exception) {}
+        }*/
 
         val prefs = requireActivity()
             .getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
@@ -98,12 +122,7 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
             return
         }
 
-        // refrescar feed del servidor cuando regrese al fragment
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                feedViewModel.refrescarDatosSilenciosamente()
-            } catch (_: Exception) {}
-        }
+
     }
 
 
@@ -140,10 +159,7 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
     // Conecta los LiveData del ViewModel a la UI
     private fun observeViewModel() {
         feedViewModel.publicaciones.observe(viewLifecycleOwner) { listaDePublicaciones ->
-
-            val nuevaLista = listaDePublicaciones?.map { it.copy() }
-
-            postAdapter.submitList(nuevaLista)
+            postAdapter.submitList(listaDePublicaciones)
         }
 
         feedViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
@@ -200,6 +216,8 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
             performSearch(binding.searchInput.text.toString())
         }
     }
+
+
 
     override fun onDestroyView() {
         super.onDestroyView()

@@ -27,14 +27,14 @@ class AuthActivity : AppCompatActivity() {
         val loggedInUserId = sharedPrefs.getInt("LOGGED_IN_USER_ID", -1)
 
         if (loggedInUserId != -1) {
-            // Si hay una sesión activa, redirige al MainActivity.
+            // Si hay una sesión activa redirige al MainActivity.
             val intent = Intent(this, MainActivity::class.java)
             startActivity(intent)
             finish()
             return
         }
 
-        // Si no hay una sesion activa, muestra la pantalla de Login
+        // Si no hay una sesion activa muestra la pantalla de Login
         setContentView(R.layout.activity_auth)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.nav_host_fragment)) { v, insets ->

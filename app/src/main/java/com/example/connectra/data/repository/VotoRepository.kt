@@ -1,7 +1,10 @@
 package com.example.connectra.data.repository
 
+import android.util.Log
 import com.example.connectra.data.local.VotoDao
 import com.example.connectra.data.model.Voto
+import com.example.connectra.data.remoto.RetrofitClient
+import com.example.connectra.data.remoto.VotoDto
 
 class VotoRepository(private val votoDao: VotoDao) {
 
@@ -39,4 +42,68 @@ class VotoRepository(private val votoDao: VotoDao) {
     suspend fun getDislikesComentario(comentarioId: Int): Int {
         return votoDao.getDislikeCountComentario(comentarioId)
     }
+
+    // obtener pendientes
+    suspend fun getPendientes(): List<Voto> =
+        votoDao.getVotosPendientes()
+
+
+    // llamar al server
+    suspend fun enviarVotoAlServidor(voto: Voto): Boolean {
+        return try {
+
+            val dto = VotoDto(
+                id_usuario = voto.id_usuario,
+                id_publicacion = voto.id_publicacion,
+                id_comentario = voto.id_comentario,
+                tipo = voto.tipo,
+                target = voto.target,
+                estado = voto.estado
+            )
+
+            val response = RetrofitClient.api.enviarVoto(dto)
+
+            response.isSuccessful && (response.body()?.exito == true)
+
+        } catch (e: Exception) {
+            false
+        }
+    }
+    suspend fun borrarVotoPublicacion(userId: Int, publicacionId: Int) {
+        votoDao.borrarVotoPublicacion(userId, publicacionId)
+    }
+
+
+    suspend fun marcarComoSincronizado(idVoto: Int) {
+        votoDao.marcarVotoSincronizado(idVoto)
+    }
+
+    suspend fun syncVotosUsuario(userId: Int) {
+        val response = RetrofitClient.api.obtenerVotosUsuario(userId)
+
+        if (response.isSuccessful && response.body()?.exito == true) {
+            val votos = response.body()!!.votos
+
+            // eliminar votos previos del usuario
+            votoDao.borrarVotosUsuario(userId)
+
+            // guardar sus votos actuales
+            votos.forEach { dto ->
+                votoDao.upsertVoto(
+                    Voto(
+                        id_voto = 0,
+                        id_usuario = userId,
+                        id_publicacion = dto.id_publicacion,
+                        id_comentario = dto.id_comentario,
+                        target = dto.target,
+                        tipo = dto.tipo,
+                        estado = "ACTIVO",
+                        sincronizado = true,
+                        estado_local = "SINCRONIZADO"
+                    )
+                )
+            }
+        }
+    }
+
 }

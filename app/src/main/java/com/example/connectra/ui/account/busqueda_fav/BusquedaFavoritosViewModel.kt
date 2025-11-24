@@ -11,6 +11,7 @@ import com.example.connectra.data.repository.ComentarioRepository
 import com.example.connectra.data.repository.FavoritoRepository
 import com.example.connectra.data.repository.PublicacionRepository
 import com.example.connectra.data.repository.VotoRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class BusquedaFavoritosViewModel(
@@ -30,9 +31,16 @@ class BusquedaFavoritosViewModel(
     private val _error = MutableLiveData<String?>()
     val error: LiveData<String?> = _error
 
-    /**
-     * Esta es la función principal que el Fragment llamará para obtener los datos filtrados.
-     */
+    init {
+        viewModelScope.launch {
+            try {
+                favoritoRepository.syncPendientes()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
     fun buscarPublicacionesFavoritas(
         query: String,
         aliasQuery: String,
@@ -67,40 +75,96 @@ class BusquedaFavoritosViewModel(
         }
     }
 
+    fun syncVotosPendientes() = viewModelScope.launch(Dispatchers.IO) {
+        val pendientes = votoRepository.getPendientes()
+
+        for (v in pendientes) {
+            val enviado = votoRepository.enviarVotoAlServidor(v)
+
+            if (enviado) {
+                votoRepository.marcarComoSincronizado(v.id_voto)
+            }
+        }
+    }
+
+
     fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
+
+            // obtener voto actual en BD local
             val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
-            val nuevoVoto: Voto = if (votoActual == null) {
-                Voto(id_usuario = loggedInUserId, id_publicacion = publicacionId, id_comentario = null, tipo = tipoVoto, estado = "ACTIVO")
-            } else {
-                if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
-                    votoActual.copy(estado = "INACTIVO")
-                } else {
-                    votoActual.copy(tipo = tipoVoto, estado = "ACTIVO")
-                }
+
+            val nuevoVoto: Voto = when {
+
+
+                //  NO EXISTE voto previo → crear uno
+                votoActual == null -> Voto(
+                    id_usuario = loggedInUserId,
+                    id_publicacion = publicacionId,
+                    id_comentario = null,
+                    target = "PUBLICACION",
+                    tipo = tipoVoto,
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
+                )
+
+                //  B) Existe y es el mismo tipo (LIKE→LIKE o DISLIKE→DISLIKE)
+                //     → el usuario está quitando su voto
+                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" -> votoActual.copy(
+                    estado = "INACTIVO",
+                    sincronizado = false,
+                    estado_local = "ACTUALIZADO"
+                )
+
+                //  C) Existe pero el usuario cambia LIKE ↔ DISLIKE
+                else -> votoActual.copy(
+                    tipo = tipoVoto,
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "ACTUALIZADO"
+                )
             }
+
+            // 2. Guardar local (se enviará al servidor luego)
             votoRepository.upsertVoto(nuevoVoto)
+
+            // 3. Actualizar UI sin refrescar todo
             actualizarItemEnLista(publicacionId)
         }
     }
 
+
+
     fun togglePostFavorito(publicacionId: Int) {
         viewModelScope.launch {
             val favoritoActual = favoritoRepository.getFavorito(publicacionId, loggedInUserId)
+
             val nuevoFavorito: Favorito = if (favoritoActual == null) {
-                Favorito(id_usuario = loggedInUserId, id_publicacion = publicacionId, estado = "ACTIVO")
+                Favorito(
+                    id_usuario = loggedInUserId,
+                    id_publicacion = publicacionId,
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
+                )
             } else {
-                if (favoritoActual.estado == "ACTIVO") {
-                    favoritoActual.copy(estado = "INACTIVO")
-                } else {
-                    favoritoActual.copy(estado = "ACTIVO")
-                }
+                val nuevoEstado = if (favoritoActual.estado == "ACTIVO") "INACTIVO" else "ACTIVO"
+                favoritoActual.copy(
+                    estado = nuevoEstado,
+                    sincronizado = false,
+                    estado_local = "ACTUALIZADO"
+                )
             }
+
             favoritoRepository.upsertFavorito(nuevoFavorito)
+
             val listaActualizada = _publicaciones.value?.filter {
                 it.publicacion.id_publicacion != publicacionId || nuevoFavorito.estado == "ACTIVO"
             }
             _publicaciones.value = listaActualizada ?: emptyList()
+
+            try { favoritoRepository.syncPendientes() } catch (e: Exception) { e.printStackTrace() }
         }
     }
 

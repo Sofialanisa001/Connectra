@@ -1,8 +1,11 @@
 package com.example.connectra.data.remoto
 
+import com.example.connectra.data.model.Comentario
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Query
 
 
 // definir los datos que vamos a mandar
@@ -96,6 +99,9 @@ data class PublicacionRemotaDto(
     val fecha: String,
     val alias: String,
     val avatar_usuario: String?,
+    val likes: Int,
+    val dislikes: Int,
+    val user_vote: String?,
     val imagenes: List<ImagenRemotaDto>
 )
 
@@ -121,6 +127,83 @@ data class ActualizarUsuarioDto(
 data class RespuestaGenerica(
     val exito: Boolean,
     val mensaje: String
+)
+
+data class VotoDto(
+    val id_usuario: Int,
+    val id_publicacion: Int?,
+    val id_comentario: Int?,
+    val target: String, // "PUBLICACION" o "COMENTARIO"
+    val tipo: String,   // "LIKE" o "DISLIKE"
+    val estado: String
+)
+
+data class VotoUsuarioRemoto(
+    val id_publicacion: Int?,
+    val id_comentario: Int?,
+    val tipo: String,
+    val estado: String,
+    val target: String
+)
+
+data class RespuestaVotosUsuario(
+    val exito: Boolean,
+    val mensaje: String,
+    val votos: List<VotoUsuarioRemoto>
+)
+
+data class FavoritoDto(
+    val id_usuario: Int,
+    val id_publicacion: Int,
+    val estado: String
+)
+
+data class RespuestaSyncFav(
+    val exito: Boolean,
+    val mensaje: String?
+)
+
+data class RespuestaObtenerComentarios(
+    val exito: Boolean,
+    val mensaje: String?,
+    val comentarios: List<ComentarioRemotoDto>
+)
+
+data class RespuestaObtenerFavoritos(
+    val exito: Boolean,
+    val mensaje: String?,
+    val datos: List<IdPublicacionDto>
+)
+
+data class IdPublicacionDto(
+    val id_publicacion: Int
+)
+
+data class ComentarioRemotoDto(
+    val id_publicacion: Int,
+    val id_usuario: Int,
+    val id_comentario: Int,
+    val id_padre: Int,
+    val comentario: String,
+    val fecha_creacion: String,
+    val alias: String,
+    val avatar_usuario: String?,
+    val likes: Int,
+    val dislikes: Int
+)
+
+data class ComentarioRemotoDtoCrear(
+    val id_publicacion: Int,
+    val id_usuario: Int,
+    val id_padre: Int?,
+    val comentario: String,
+    val fecha_creacion: String
+)
+
+data class RespuestaGenericaComentario(
+    val exito: Boolean,
+    val mensaje: String,
+    val id_comentario: Int? = null,
 )
 
 
@@ -149,10 +232,44 @@ interface ConnectraApi {
         @Body dto: CrearImagenDto
     ): Response<RespuestaSP>
 
-    @POST("Connectra/obtener_feed.php")
-    suspend fun obtenerFeed(): Response<RespuestaFeed>
-
     @POST("Connectra/actualizar_usuario.php")
     suspend fun actualizarUsuario(@Body dto: ActualizarUsuarioDto): Response<RespuestaGenerica>
 
+    @POST("Connectra/voto.php")
+    suspend fun guardarVoto(
+        @Body dto: VotoDto
+    ): Response<RespuestaGenerica>
+
+    @POST("Connectra/voto.php")
+    suspend fun enviarVoto(@Body dto: VotoDto): Response<RespuestaGenerica>
+
+    @GET("Connectra/obtener_feed.php")
+    suspend fun obtenerFeed(
+        @Query("loggedId") loggedId: Int
+    ): Response<RespuestaFeed>
+
+    @GET("Connectra/voto_user.php")
+    suspend fun obtenerVotosUsuario(
+        @Query("id_usuario") userId: Int
+    ): Response<RespuestaVotosUsuario>
+  
+    @POST("Connectra/sincronizar_favoritos.php")
+    suspend fun sincronizarFavoritos(@Body favoritos: List<FavoritoDto>): Response<RespuestaSyncFav>
+
+    // TRAER COMENTARIOS Y CREARLOS
+    @POST("Connectra/crear_comentario.php")
+    suspend fun crearComentarioServer(
+        @Body comentario: ComentarioRemotoDtoCrear
+    ): Response<RespuestaGenericaComentario>
+
+    @GET("Connectra/obtener_comentarios.php")
+    suspend fun obtenerComentariosServer(
+        @Query("publicacion_id") publicacionId: Int
+    ): Response<List<ComentarioRemotoDto>>
+
+
+    @GET("Connectra/obtener_favoritos_usuario.php")
+    suspend fun obtenerFavoritosUsuario(
+        @Query("id_usuario") idUsuario: Int
+    ): Response<RespuestaObtenerFavoritos>
 }

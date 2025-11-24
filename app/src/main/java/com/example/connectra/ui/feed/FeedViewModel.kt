@@ -1,5 +1,7 @@
 package com.example.connectra.ui.feed
 
+import android.content.Context
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -11,7 +13,12 @@ import com.example.connectra.data.repository.ComentarioRepository
 import com.example.connectra.data.repository.FavoritoRepository
 import com.example.connectra.data.repository.PublicacionRepository
 import com.example.connectra.data.repository.VotoRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.cancellation.CancellationException
 
 class FeedViewModel(
     private val publicacionRepository: PublicacionRepository,
@@ -29,42 +36,81 @@ class FeedViewModel(
 
     private val _error = MutableLiveData<String?>()
     val error: LiveData<String?> = _error
-    private var sincronizando = false
+    private val sincronizando = AtomicBoolean(false)
+
 
     init {
         cargarPublicaciones()
     }
 
+    /*
     suspend fun syncFull() {
         if (sincronizando) return
         sincronizando = true
 
         try {
             publicacionRepository.syncPendientes()
-            publicacionRepository.syncFeedConServidor()
+            syncVotosPendientes()
+            delay(100)
+            publicacionRepository.syncFeedConServidor(loggedInUserId)
+            votoRepository.syncVotosUsuario(loggedInUserId)
+
             cargarPublicaciones(showLoading = false)
+            sincronizando = false
 
         } catch (e: Exception) {
-            _error.postValue("Error al sincronizar")
+            _error.postValue("Error al sincronizar ${e.message}")
         } finally {
             sincronizando = false
         }
-    }
+    }*/
 
-    /** SwipeRefresh o refresco silencioso */
-
-
-    suspend fun syncFeedConServidorSeguro() {
-        if (sincronizacionEnProgreso) return
-        sincronizacionEnProgreso = true
+    suspend fun syncFull() = withContext(Dispatchers.IO) {
+        if (!sincronizando.compareAndSet(false, true)) return@withContext
 
         try {
-            publicacionRepository.syncFeedConServidor()
+            //cargarPublicaciones(showLoading = false)
+
+            publicacionRepository.syncPendientes()
+            syncVotosPendientes()
+
+            try {
+                favoritoRepository.syncPendientes()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
+            delay(100)
+
+            publicacionRepository.syncFeedConServidor(loggedInUserId)
+            votoRepository.syncVotosUsuario(loggedInUserId)
+
+            try {
+                val usuario = publicacionRepository.getUsuarioPorId(loggedInUserId)
+                val idRemoto = usuario?.id_remoto ?: loggedInUserId
+                if (idRemoto != -1) {
+                    favoritoRepository.descargarFavoritosDelServidor(idRemoto)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
             cargarPublicaciones(showLoading = false)
+
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _error.postValue("Error al sincronizar: ${e.message}")
         } finally {
-            sincronizacionEnProgreso = false
+            sincronizando.set(false)
         }
     }
+
+    suspend fun syncVotosUsuarioa(loggedInUserId: Int) {
+        votoRepository.syncVotosUsuario(loggedInUserId)
+
+    }
+
 
     // Función para obtener los datos
     fun cargarPublicaciones(showLoading: Boolean = true) {
@@ -74,18 +120,36 @@ class FeedViewModel(
                 val lista = publicacionRepository.getPublicacionesConDetalles()
 
                 for (pub in lista) {
-                    pub.likeCount = votoRepository.getLikesPublicacion(pub.publicacion.id_publicacion)
-                    pub.dislikeCount = votoRepository.getDislikesPublicacion(pub.publicacion.id_publicacion)
+                    pub.likeCount = pub.publicacion.likes!!
+                    pub.dislikeCount = pub.publicacion.dislikes!!
+                    //pub.dislikeCount = votoRepository.getDislikesPublicacion(pub.publicacion.id_publicacion)
                     pub.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pub.publicacion.id_publicacion)
-                    pub.userVote = votoRepository.getVotoPublicacion(pub.publicacion.id_publicacion, loggedInUserId)
+                    pub.userVote = votoRepository.getVotoPublicacion(
+                        pub.publicacion.id_publicacion,
+                        loggedInUserId
+                    )
+
                     pub.isFavorito = favoritoRepository.isFavorito(pub.publicacion.id_publicacion, loggedInUserId)
+                }
+
+                val listaAnterior = _publicaciones.value
+
+                if (listaAnterior != null && listaAnterior.isNotEmpty()) {
+                    if (listaAnterior.size == lista.size) {
+                        _publicaciones.postValue(lista)
+                        return@launch
+                    }
                 }
 
                 _publicaciones.value = lista
                 if (showLoading) _isLoading.value = false
+                return@launch
+
             } catch (e: Exception) {
                 if (showLoading) _isLoading.value = false
                 _error.value = "Error al cargar las publicaciones: ${e.message}"
+                return@launch
+
             }
         }
     }
@@ -94,37 +158,106 @@ class FeedViewModel(
         publicacionRepository.syncPendientes()
     }
 
+    fun syncVotosPendientes() = viewModelScope.launch(Dispatchers.IO) {
+        val pendientes = votoRepository.getPendientes()
+
+        for (v in pendientes) {
+            val enviado = votoRepository.enviarVotoAlServidor(v)
+
+            if (enviado) {
+                votoRepository.marcarComoSincronizado(v.id_voto)
+            }
+        }
+    }
 
 
     fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
-            val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
-            val nuevoVoto: Voto
 
-            if (votoActual == null) {
-                nuevoVoto = Voto(
+            // obtener el voto actual
+            val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+            val nuevoVoto: Voto = when {
+
+                // si no existe el voto se crea
+                votoActual == null -> Voto(
                     id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
                     id_comentario = null,
-                    tipo = tipoVoto,
+                    target = "PUBLICACION",
+                    tipo = tipoVoto,        // LIKE / DISLIKE
                     estado = "ACTIVO",
-                    target = "PUBLICACION"
+                    sincronizado = false,
+                    estado_local = "CREADO"
                 )
-            } else {
-                // El usuario ya había votado
-                if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
-                    nuevoVoto = votoActual.copy(estado = "INACTIVO")
-                } else {
-                    nuevoVoto = votoActual.copy(tipo = tipoVoto, estado = "ACTIVO")
-                }
+
+                // EXISTE y el mismo tipo se hace toggle
+                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" ->
+                    votoActual.copy(
+                        estado = "INACTIVO",
+                        sincronizado = false,
+                        estado_local = "ELIMINADO"
+                    )
+
+                // EXISTE pero cambia de tipo
+                else ->
+                    votoActual.copy(
+                        tipo = tipoVoto,
+                        estado = "ACTIVO",
+                        sincronizado = false,
+                        estado_local = "ACTUALIZADO"
+                    )
             }
 
+
+            //  ACTUALIZAR CONTADORES LOCALMENTE
+            if (votoActual == null) {
+                // Primer voto
+                if (tipoVoto == "LIKE") publicacionRepository.incrementarLike(publicacionId)
+                else publicacionRepository.incrementarDislike(publicacionId)
+
+            } else if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
+                // se elimina
+                if (tipoVoto == "LIKE") publicacionRepository.decrementarLike(publicacionId)
+                else publicacionRepository.decrementarDislike(publicacionId)
+
+            } else {
+                // Cambió de tipo
+                if (tipoVoto == "LIKE") {
+                    publicacionRepository.incrementarLike(publicacionId)
+                    publicacionRepository.decrementarDislike(publicacionId)
+                } else {
+                    publicacionRepository.incrementarDislike(publicacionId)
+                    publicacionRepository.decrementarLike(publicacionId)
+                }
+            }
+            // guardar localmente
             votoRepository.upsertVoto(nuevoVoto)
 
-            // Evita flashazo
+            // actualizar UI
             actualizarItemEnLista(publicacionId)
+
+            // mandar al server
+            val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
+
+            if (enviado) {
+                val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+                if (nuevoVoto.estado == "INACTIVO") {
+                    if (votoFinal != null) {
+                        votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
+                        actualizarItemEnLista(publicacionId)
+
+                    }
+                } else {
+                    votoFinal?.let {
+                        votoRepository.marcarComoSincronizado(it.id_voto)
+                    }
+                }
+            }
         }
     }
+
     fun togglePostFavorito(publicacionId: Int) {
         viewModelScope.launch {
             val favoritoActual = favoritoRepository.getFavorito(publicacionId, loggedInUserId)
@@ -157,8 +290,10 @@ class FeedViewModel(
         if (index != -1) {
             val pubActualizada = publicacionRepository.getPublicacionPorId(publicacionId) ?: return
 
-            pubActualizada.likeCount = votoRepository.getLikesPublicacion(pubActualizada.publicacion.id_publicacion)
-            pubActualizada.dislikeCount = votoRepository.getDislikesPublicacion(pubActualizada.publicacion.id_publicacion)
+            pubActualizada.likeCount = pubActualizada.publicacion.likes!!
+            pubActualizada.dislikeCount = pubActualizada.publicacion.dislikes!!
+
+            //pubActualizada.dislikeCount = votoRepository.getDislikesPublicacion(pubActualizada.publicacion.id_publicacion)
             pubActualizada.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pubActualizada.publicacion.id_publicacion)
             pubActualizada.userVote = votoRepository.getVotoPublicacion(pubActualizada.publicacion.id_publicacion, loggedInUserId)
             pubActualizada.isFavorito = favoritoRepository.isFavorito(pubActualizada.publicacion.id_publicacion, loggedInUserId)
@@ -168,17 +303,5 @@ class FeedViewModel(
         }
     }
 
-    // Spinner
-    fun refrescarPublicaciones() {
-        cargarPublicaciones(showLoading = true)
-    }
-    suspend fun refrescarDatosSilenciosament2e() {
-        publicacionRepository.syncFeedConServidor()
-    }
-
-    suspend fun refrescarDatosSilenciosamente() {
-        if (sincronizando) return
-        syncFull()
-    }
 
 }

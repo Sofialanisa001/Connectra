@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.example.connectra.data.repository.ComentarioRepository
 import com.example.connectra.data.repository.FavoritoRepository
 import com.example.connectra.data.repository.PublicacionRepository
+import com.example.connectra.data.repository.UsuarioRepository
 import com.example.connectra.data.repository.VotoRepository
 
 class FavoritesViewModelFactory(
@@ -12,6 +13,7 @@ class FavoritesViewModelFactory(
     private val votoRepository: VotoRepository,
     private val favoritoRepository: FavoritoRepository,
     private val comentarioRepository: ComentarioRepository,
+    private val usuarioRepository: UsuarioRepository,
     private val loggedInUserId: Int
 ) : ViewModelProvider.Factory {
 
@@ -23,6 +25,7 @@ class FavoritesViewModelFactory(
                 votoRepository,
                 favoritoRepository,
                 comentarioRepository,
+                usuarioRepository,
                 loggedInUserId
             ) as T
         }

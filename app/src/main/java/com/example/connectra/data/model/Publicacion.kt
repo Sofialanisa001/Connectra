@@ -25,7 +25,10 @@ data class Publicacion(
     val estado: String, // "PUBLICADO", "BORRADOR", "ELIMINADO"
     val fecha_creacion: String,
     val fecha_modificacion: String?,
-    val sincronizado: Boolean = false // Bandera para indicar si se sincronizó con el servidor
+    val comentarios: Int = 0,
+    val sincronizado: Boolean = false, // Bandera para indicar si se sincronizó con el servidor
+    val likes: Int?,
+    val dislikes: Int?,
 )
 
 

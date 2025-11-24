@@ -1,5 +1,6 @@
 package com.example.connectra.ui.busqueda
 
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -39,8 +40,12 @@ class BusquedaViewModel(
                 val resultados = publicacionRepository.buscarPublicaciones(query)
 
                 for (pub in resultados) {
-                    pub.likeCount = votoRepository.getLikesPublicacion(pub.publicacion.id_publicacion)
-                    pub.dislikeCount = votoRepository.getDislikesPublicacion(pub.publicacion.id_publicacion)
+                    /*pub.likeCount = votoRepository.getLikesPublicacion(pub.publicacion.id_publicacion)
+                    pub.dislikeCount = votoRepository.getDislikesPublicacion(pub.publicacion.id_publicacion)*/
+                    pub.likeCount = pub.publicacion.likes!!
+                    pub.dislikeCount = pub.publicacion.dislikes!!
+
+
                     pub.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pub.publicacion.id_publicacion)
                     pub.userVote = votoRepository.getVotoPublicacion(pub.publicacion.id_publicacion, loggedInUserId)
                     pub.isFavorito = favoritoRepository.isFavorito(pub.publicacion.id_publicacion, loggedInUserId)
@@ -57,26 +62,88 @@ class BusquedaViewModel(
 
     fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
-            val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
-            val nuevoVoto: Voto
 
-            if (votoActual == null) {
-                nuevoVoto = Voto(
+            // obtener el voto actual
+            val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+            val nuevoVoto: Voto = when {
+
+                // si no existe el voto se crea
+                votoActual == null -> Voto(
                     id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
                     id_comentario = null,
-                    tipo = tipoVoto,
-                    estado = "ACTIVO"
+                    target = "PUBLICACION",
+                    tipo = tipoVoto,        // LIKE / DISLIKE
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
                 )
+
+                // EXISTE y el mismo tipo se hace toggle
+                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" ->
+                    votoActual.copy(
+                        estado = "INACTIVO",
+                        sincronizado = false,
+                        estado_local = "ELIMINADO"
+                    )
+
+                // EXISTE pero cambia de tipo
+                else ->
+                    votoActual.copy(
+                        tipo = tipoVoto,
+                        estado = "ACTIVO",
+                        sincronizado = false,
+                        estado_local = "ACTUALIZADO"
+                    )
+            }
+
+
+            //  ACTUALIZAR CONTADORES LOCALMENTE
+            if (votoActual == null) {
+                // Primer voto
+                if (tipoVoto == "LIKE") publicacionRepository.incrementarLike(publicacionId)
+                else publicacionRepository.incrementarDislike(publicacionId)
+
+            } else if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
+                // se elimina
+                if (tipoVoto == "LIKE") publicacionRepository.decrementarLike(publicacionId)
+                else publicacionRepository.decrementarDislike(publicacionId)
+
             } else {
-                if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
-                    nuevoVoto = votoActual.copy(estado = "INACTIVO")
+                // Cambió de tipo
+                if (tipoVoto == "LIKE") {
+                    publicacionRepository.incrementarLike(publicacionId)
+                    publicacionRepository.decrementarDislike(publicacionId)
                 } else {
-                    nuevoVoto = votoActual.copy(tipo = tipoVoto, estado = "ACTIVO")
+                    publicacionRepository.incrementarDislike(publicacionId)
+                    publicacionRepository.decrementarLike(publicacionId)
                 }
             }
+            // guardar localmente
             votoRepository.upsertVoto(nuevoVoto)
+
+            // actualizar UI
             actualizarItemEnLista(publicacionId)
+
+            // mandar al server
+            val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
+
+            if (enviado) {
+                val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+                if (nuevoVoto.estado == "INACTIVO") {
+                    if (votoFinal != null) {
+                        votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
+                        actualizarItemEnLista(publicacionId)
+
+                    }
+                } else {
+                    votoFinal?.let {
+                        votoRepository.marcarComoSincronizado(it.id_voto)
+                    }
+                }
+            }
         }
     }
 
@@ -110,8 +177,11 @@ class BusquedaViewModel(
         if (index != -1) {
             val pubActualizada = publicacionRepository.getPublicacionPorId(publicacionId) ?: return
 
-            pubActualizada.likeCount = votoRepository.getLikesPublicacion(pubActualizada.publicacion.id_publicacion)
-            pubActualizada.dislikeCount = votoRepository.getDislikesPublicacion(pubActualizada.publicacion.id_publicacion)
+            /*pubActualizada.likeCount = votoRepository.getLikesPublicacion(pubActualizada.publicacion.id_publicacion)
+            pubActualizada.dislikeCount = votoRepository.getDislikesPublicacion(pubActualizada.publicacion.id_publicacion)*/
+
+            pubActualizada.likeCount = pubActualizada.publicacion.likes!!
+            pubActualizada.dislikeCount = pubActualizada.publicacion.dislikes!!
             pubActualizada.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pubActualizada.publicacion.id_publicacion)
             pubActualizada.userVote = votoRepository.getVotoPublicacion(pubActualizada.publicacion.id_publicacion, loggedInUserId)
             pubActualizada.isFavorito = favoritoRepository.isFavorito(pubActualizada.publicacion.id_publicacion, loggedInUserId)

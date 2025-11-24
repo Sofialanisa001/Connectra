@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Transaction
 import androidx.room.Query
 import androidx.room.Update
+import com.example.connectra.data.model.Comentario
 import com.example.connectra.data.model.Imagen
 import com.example.connectra.data.model.Publicacion
 import com.example.connectra.data.model.PublicacionConDetalles
@@ -16,6 +17,7 @@ interface PublicacionDao {
     // Inserta una tabla
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPublicacion(publicacion: Publicacion): Long
+
 
     // Inserta una lista de imagenes
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -41,22 +43,14 @@ interface PublicacionDao {
 
     // Posts
     @Transaction
-    @Query("""
-        SELECT 
-            id_publicacion, id_usuario, titulo, descripcion, id_usuario_remoto,
-            estado, fecha_creacion, fecha_modificacion, sincronizado
-        FROM publicaciones 
-        WHERE estado = 'PUBLICADO' 
-        ORDER BY fecha_creacion DESC
-    """)
+    @Query("SELECT * FROM publicaciones ORDER BY fecha_creacion DESC")
     suspend fun getPublicacionesConDetalles(): List<PublicacionConDetalles>
 
     // Busqueda posts
     @Transaction
     @Query("""
         SELECT 
-            P.id_publicacion, P.id_usuario, P.titulo, P.descripcion, P.id_usuario_remoto,
-            P.estado, P.fecha_creacion, P.fecha_modificacion, P.sincronizado
+            *
         FROM publicaciones P
         JOIN usuarios U ON P.id_usuario = U.id_usuario
         WHERE P.estado = 'PUBLICADO' AND (
@@ -72,8 +66,7 @@ interface PublicacionDao {
     @Transaction
     @Query("""
         SELECT 
-            id_publicacion, id_usuario, titulo, descripcion, id_usuario_remoto,
-            estado, fecha_creacion, fecha_modificacion, sincronizado
+            *
         FROM publicaciones 
         WHERE id_publicacion = :publicacionId
     """)
@@ -83,8 +76,7 @@ interface PublicacionDao {
     @Transaction
     @Query("""
         SELECT 
-            p.id_publicacion, p.id_usuario, p.titulo, p.descripcion, p.id_usuario_remoto,
-            p.estado, p.fecha_creacion, p.fecha_modificacion, p.sincronizado
+            *
         FROM publicaciones AS p
         WHERE id_usuario = :usuarioId AND p.estado = 'PUBLICADO' 
         ORDER BY p.fecha_creacion DESC
@@ -111,15 +103,7 @@ interface PublicacionDao {
     @Transaction
     @Query("""
     SELECT 
-        P.id_publicacion,
-        p.id_usuario_remoto,
-        P.id_usuario,
-        P.titulo,
-        P.descripcion,
-        P.estado,
-        P.fecha_creacion,
-        P.fecha_modificacion,
-        P.sincronizado
+        *
     FROM publicaciones P
     INNER JOIN favoritos F ON P.id_publicacion = F.id_publicacion
     INNER JOIN usuarios U ON P.id_usuario = U.id_usuario
@@ -171,8 +155,7 @@ interface PublicacionDao {
     @Transaction
     @Query("""
         SELECT 
-            id_publicacion, id_usuario_remoto, id_usuario, titulo, descripcion, 
-            estado, fecha_creacion, fecha_modificacion, sincronizado
+           *
         FROM publicaciones 
         WHERE id_usuario = :usuarioId AND estado = 'BORRADOR' 
         ORDER BY fecha_creacion DESC
@@ -232,7 +215,7 @@ interface PublicacionDao {
     }
 
     // Obtener lo que falta para subir al servidor
-    @Query("SELECT id_publicacion, id_usuario_remoto, id_usuario, titulo, descripcion, estado, fecha_creacion, fecha_modificacion, sincronizado FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'")
+    @Query("SELECT * FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'")
     suspend fun obtenerPendientesDeSubir(): List<Publicacion>
 
 
@@ -261,6 +244,27 @@ interface PublicacionDao {
 
     @Query("DELETE FROM publicaciones WHERE id_publicacion = :idRemoto")
     suspend fun eliminarPublicacion(idRemoto: Int)
+
+    @Query("UPDATE imagenes SET id_publicacion = :nuevoIdRemoto WHERE id_publicacion = :idLocal")
+    suspend fun actualizarIdPublicacionEnImagenes(idLocal: Int, nuevoIdRemoto: Int)
+
+    @Transaction
+    suspend fun reemplazarIdLocalConRemotoYActualizarImagenes(idLocal: Int, nuevoIdRemoto: Int) {
+        reemplazarIdLocalConRemoto(idLocal, nuevoIdRemoto)
+        actualizarIdPublicacionEnImagenes(idLocal, nuevoIdRemoto)
+    }
+    @Query("UPDATE publicaciones SET likes = likes + 1 WHERE id_publicacion = :publicacionId")
+    suspend fun incrementarLike(publicacionId: Int)
+
+    @Query("UPDATE publicaciones SET likes = likes - 1 WHERE id_publicacion = :publicacionId AND likes > 0")
+    suspend fun decrementarLike(publicacionId: Int)
+
+    @Query("UPDATE publicaciones SET dislikes = dislikes + 1 WHERE id_publicacion = :publicacionId")
+    suspend fun incrementarDislike(publicacionId: Int)
+
+    @Query("UPDATE publicaciones SET dislikes = dislikes - 1 WHERE id_publicacion = :publicacionId AND dislikes > 0")
+    suspend fun decrementarDislike(publicacionId: Int)
+
 
 
 }

@@ -10,6 +10,7 @@ import com.example.connectra.data.model.Voto
 import com.example.connectra.data.repository.ComentarioRepository
 import com.example.connectra.data.repository.FavoritoRepository
 import com.example.connectra.data.repository.PublicacionRepository
+import com.example.connectra.data.repository.UsuarioRepository
 import com.example.connectra.data.repository.VotoRepository
 import kotlinx.coroutines.launch
 
@@ -18,6 +19,7 @@ class FavoritesViewModel(
     private val votoRepository: VotoRepository,
     private val favoritoRepository: FavoritoRepository,
     private val comentarioRepository: ComentarioRepository,
+    private val usuarioRepository: UsuarioRepository,
     private val loggedInUserId: Int
 ) : ViewModel() {
 
@@ -36,13 +38,29 @@ class FavoritesViewModel(
     private var currentSortOrder = "DESC"
 
     init {
-        cargarPublicaciones(
-            showLoading = true,
-            query = "",
-            aliasQuery = "",
-            orderBy = "fecha",
-            sortOrder = "DESC"
-        )
+        sincronizarYRecargar()
+    }
+
+    private fun sincronizarYRecargar() {
+        viewModelScope.launch {
+            try {
+                favoritoRepository.syncPendientes()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                cargarPublicaciones(
+                    showLoading = true,
+                    query = "",
+                    aliasQuery = "",
+                    orderBy = "fecha",
+                    sortOrder = "DESC"
+                )
+            }
+        }
+    }
+
+    fun refrescarPublicaciones() {
+        sincronizarYRecargar()
     }
 
     fun cargarPublicaciones(
@@ -87,16 +105,36 @@ class FavoritesViewModel(
 
     fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
+
             val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
-            val nuevoVoto: Voto = if (votoActual == null) {
-                Voto(id_usuario = loggedInUserId, id_publicacion = publicacionId, id_comentario = null, tipo = tipoVoto, estado = "ACTIVO")
-            } else {
-                if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
-                    votoActual.copy(estado = "INACTIVO")
-                } else {
-                    votoActual.copy(tipo = tipoVoto, estado = "ACTIVO")
-                }
+
+            val nuevoVoto: Voto = when {
+
+                votoActual == null -> Voto(
+                    id_usuario = loggedInUserId,
+                    id_publicacion = publicacionId,
+                    id_comentario = null,
+                    target = "PUBLICACION",
+                    tipo = tipoVoto,
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
+                )
+
+                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" -> votoActual.copy(
+                    estado = "INACTIVO",
+                    sincronizado = false,
+                    estado_local = "ACTUALIZADO"
+                )
+
+                else -> votoActual.copy(
+                    tipo = tipoVoto,
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "ACTUALIZADO"
+                )
             }
+
             votoRepository.upsertVoto(nuevoVoto)
             actualizarItemEnLista(publicacionId)
         }
@@ -104,18 +142,28 @@ class FavoritesViewModel(
 
     fun togglePostFavorito(publicacionId: Int) {
         viewModelScope.launch {
-            val favoritoActual = favoritoRepository.getFavorito(publicacionId, loggedInUserId)
-            val nuevoFavorito: Favorito = if (favoritoActual == null) {
-                Favorito(id_usuario = loggedInUserId, id_publicacion = publicacionId, estado = "ACTIVO")
-            } else {
-                if (favoritoActual.estado == "ACTIVO") {
-                    favoritoActual.copy(estado = "INACTIVO")
-                } else {
-                    favoritoActual.copy(estado = "ACTIVO")
-                }
-            }
-            favoritoRepository.upsertFavorito(nuevoFavorito)
+            val usuario = usuarioRepository.findUserById(loggedInUserId)
 
+            val favoritoActual = favoritoRepository.getFavorito(publicacionId, loggedInUserId)
+
+            val nuevoFavorito: Favorito = if (favoritoActual == null) {
+                Favorito(
+                    id_usuario = loggedInUserId,
+                    id_publicacion = publicacionId,
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
+                )
+            } else {
+                val nuevoEstado = if (favoritoActual.estado == "ACTIVO") "INACTIVO" else "ACTIVO"
+                favoritoActual.copy(
+                    estado = nuevoEstado,
+                    sincronizado = false,
+                    estado_local = "ACTUALIZADO"
+                )
+            }
+
+            favoritoRepository.upsertFavorito(nuevoFavorito)
             refrescarPublicaciones()
         }
     }
@@ -136,9 +184,5 @@ class FavoritesViewModel(
             listaActual[index] = pubActualizada
             _publicaciones.value = listaActual
         }
-    }
-
-    fun refrescarPublicaciones() {
-        cargarPublicaciones(showLoading = false)
     }
 }

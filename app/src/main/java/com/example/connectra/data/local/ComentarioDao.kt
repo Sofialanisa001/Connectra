@@ -12,13 +12,14 @@ import com.example.connectra.data.model.ComentarioConUsuario
 interface ComentarioDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertComentario(comentario: Comentario)
+    suspend fun insertComentario(comentario: Comentario): Long
+
+
 
     // Obtiene solo los comentarios raíz
     @Transaction
     @Query("""
-        SELECT C.id_comentario, C.id_publicacion, C.id_usuario, C.id_padre, 
-               C.comentario, C.fecha_hora_creacion
+        SELECT C.*
         FROM comentarios C
         WHERE C.id_publicacion = :publicacionId AND C.id_padre IS NULL
         ORDER BY C.fecha_hora_creacion DESC
@@ -28,8 +29,7 @@ interface ComentarioDao {
     // Obtiene las respuestas para un comentario padre
     @Transaction
     @Query("""
-        SELECT C.id_comentario, C.id_publicacion, C.id_usuario, C.id_padre, 
-               C.comentario, C.fecha_hora_creacion
+        SELECT C.*
         FROM comentarios C
         WHERE C.id_padre = :comentarioPadreId
         ORDER BY C.fecha_hora_creacion DESC
@@ -43,4 +43,22 @@ interface ComentarioDao {
     // Contador total comentarios
     @Query("SELECT COUNT(*) FROM comentarios WHERE id_publicacion = :publicacionId")
     suspend fun getComentarioCountForPublicacion(publicacionId: Int): Int
+
+    @Query("""
+    UPDATE comentarios 
+    SET id_comentario_remoto = :remoteId,
+        id_padre_remoto = :remoteIdPadre,
+        sincronizado = 1
+    WHERE id_comentario = :localId
+    """)
+    suspend fun actualizarIdRemoto(localId: Int, remoteId: Int, remoteIdPadre: Int?)
+
+    @Query("SELECT * FROM comentarios WHERE id_comentario_remoto = :remoteId LIMIT 1")
+    suspend fun getByRemoteId(remoteId: Int): Comentario?
+
+    @Query("UPDATE comentarios SET id_padre = :padreLocalId WHERE id_comentario = :localId")
+    suspend fun updatePadreLocal(localId: Int, padreLocalId: Int?)
+
+    @Query("SELECT * FROM comentarios WHERE sincronizado = 0")
+    suspend fun getComentariosPendientes(): List<Comentario>
 }

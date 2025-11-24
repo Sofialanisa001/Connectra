@@ -21,7 +21,9 @@ class ConnectraApplication : Application() {
     val publicacionRepository by lazy { PublicacionRepository(database.publicacionDao(), applicationContext, database.userDao()) }
     val comentarioRepository by lazy { ComentarioRepository(database.comentarioDao()) }
     val votoRepository by lazy { VotoRepository(database.votoDao()) }
-    val favoritoRepository by lazy { FavoritoRepository(database.favoritoDao()) }
+    val favoritoRepository by lazy {
+        FavoritoRepository(database.favoritoDao(), database.userDao())
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -35,8 +37,8 @@ class ConnectraApplication : Application() {
                 // Fuerza la creacion de publicaciones e imagenes
                 database.publicacionDao().insertPublicacionConImagenes(
                     publicacion = Publicacion(
-                        id_publicacion = 0,       // autogenerado
-                        id_usuario = -1,          // NO hay usuario aún
+                        id_publicacion = 0,
+                        id_usuario = -1,          // NO hay usuario
                         id_usuario_remoto = null, // NO existe en servidor
 
                         titulo = "",
@@ -45,7 +47,9 @@ class ConnectraApplication : Application() {
                         estado = "BORRADOR",
                         fecha_creacion = "",
                         fecha_modificacion = "",
-                        sincronizado = false
+                        sincronizado = false,
+                        likes = null,
+                        dislikes = null
                     ),
                     imagenes = emptyList()
                 )
