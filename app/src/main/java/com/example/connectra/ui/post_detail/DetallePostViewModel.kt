@@ -6,8 +6,14 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.connectra.data.model.*
+import com.example.connectra.data.remoto.ComentarioRemotoDtoCrear
+import com.example.connectra.data.remoto.CrearPublicacionDto
+import com.example.connectra.data.remoto.RetrofitClient
 import com.example.connectra.data.repository.*
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -103,31 +109,71 @@ class DetallePostViewModel(
     private suspend fun recargarContadorComentarios() {
         _totalComentarioCount.value = comentarioRepository.getComentarioCountForPublicacion(publicacionId)
     }
+    val handler = CoroutineExceptionHandler { _, t ->
+        Log.e("COROUTINE", "Error: ${t.message}", t)
+    }
 
     fun agregarComentario(texto: String) {
-        viewModelScope.launch {
-            val nuevoComentario = Comentario(
-                id_publicacion = publicacionId,
-                id_usuario = ID_USUARIO_ACTUAL,
-                id_padre = null,
-                comentario = texto,
-                fecha_hora_creacion = getTimestampActual()
-            )
-            comentarioRepository.insertarComentario(nuevoComentario)
+        viewModelScope.launch(handler) {
+            try {
+                val usuarioLocal = usuarioRepository.findUserById(ID_USUARIO_ACTUAL)
+                    ?: throw Exception("No se encontró usuario con id $ID_USUARIO_ACTUAL")
 
-            recargarComentarios()
-            recargarContadorComentarios()
+                val usuarioRemoto = usuarioRepository.findUserById(usuarioLocal.id_usuario)
+
+                // crear comentario local
+                val nuevoComentario = Comentario(
+                    id_publicacion = publicacionId,
+                    id_usuario = usuarioLocal.id_usuario,
+                    id_usuario_remoto = usuarioRemoto?.id_remoto?.toInt()!!,
+                    id_padre = null,
+                    comentario = texto,
+                    fecha_hora_creacion = getTimestampActual(),
+                    sincronizado = false,
+                    id_comentario_remoto = null
+                )
+
+                Log.d("aadsadsad", "comentario: $nuevoComentario") // si llega
+
+                // insertar localmente y obtener ID local
+                val localId = withContext(Dispatchers.IO) {
+                    comentarioRepository.insertarComentario(nuevoComentario)
+                }
+                Log.d("aadsadsad", "localId: $localId") // no llega
+
+                // intentar sincronizar con servidor
+                val remoteId = comentarioRepository.crearComentarioServer(nuevoComentario, localId,  usuarioRemoto.id_remoto)
+
+                if (remoteId != null) {
+                    // Ya está sincronizado
+                    Log.e("API_COM", "se logro creoar comentario")
+
+                } else {
+                    Log.e("API_COM", "No se pudo sincronizar comentario padre")
+                }
+
+                // 5️Refrescar UI
+                recargarComentarios()
+                recargarContadorComentarios()
+
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
+
 
     fun agregarRespuesta(comentarioPadre: ComentarioConUsuario, textoRespuesta: String) {
         viewModelScope.launch {
             val nuevaRespuesta = Comentario(
                 id_publicacion = publicacionId,
                 id_usuario = ID_USUARIO_ACTUAL,
+                id_usuario_remoto = ID_USUARIO_ACTUAL,
                 id_padre = comentarioPadre.comentario.id_comentario,
                 comentario = textoRespuesta,
-                fecha_hora_creacion = getTimestampActual()
+                fecha_hora_creacion = getTimestampActual(),
+                sincronizado = false,
+                id_comentario_remoto = null
             )
             comentarioRepository.insertarComentario(nuevaRespuesta)
 

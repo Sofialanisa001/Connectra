@@ -69,7 +69,7 @@ class FeedViewModel(
         if (!sincronizando.compareAndSet(false, true)) return@withContext
 
         try {
-            cargarPublicaciones(showLoading = false)
+            //cargarPublicaciones(showLoading = false)
 
             publicacionRepository.syncPendientes()
             syncVotosPendientes()

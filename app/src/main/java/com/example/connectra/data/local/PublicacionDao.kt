@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Transaction
 import androidx.room.Query
 import androidx.room.Update
+import com.example.connectra.data.model.Comentario
 import com.example.connectra.data.model.Imagen
 import com.example.connectra.data.model.Publicacion
 import com.example.connectra.data.model.PublicacionConDetalles
@@ -263,4 +264,7 @@ interface PublicacionDao {
 
     @Query("UPDATE publicaciones SET dislikes = dislikes - 1 WHERE id_publicacion = :publicacionId AND dislikes > 0")
     suspend fun decrementarDislike(publicacionId: Int)
+
+
+
 }
