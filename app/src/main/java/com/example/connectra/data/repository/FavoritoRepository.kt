@@ -8,7 +8,7 @@ import com.example.connectra.data.remoto.RetrofitClient
 
 class FavoritoRepository(private val favoritoDao: FavoritoDao) {
 
-    // Guardar local y tratar de subir (Offline-First)
+    // Guardar local y tratar de subir
     suspend fun upsertFavorito(favorito: Favorito) {
         val favoritoLocal = favorito.copy(sincronizado = false)
         favoritoDao.upsertFavorito(favoritoLocal)

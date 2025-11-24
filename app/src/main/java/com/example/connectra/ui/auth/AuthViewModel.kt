@@ -139,10 +139,10 @@ class AuthViewModel(private val userRepository: UsuarioRepository, private val p
                 val usuarioOffline = userRepository.loginOffline(email, pass)
 
                 if (usuarioOffline != null) {
-                    // Éxito Offline (Sin internet, pero te conozco)
+                    // Éxito Offline
                     _loginStatus.postValue(LoginResult.Success(usuarioOffline))
                 } else {
-                    // Fallo total (Sin internet y no te conozco)
+                    // Fallo
                     val errorMsg = if (e.message?.contains("NETWORK") == true || e is java.io.IOException)
                         "Sin conexión y usuario no encontrado en el dispositivo."
                     else

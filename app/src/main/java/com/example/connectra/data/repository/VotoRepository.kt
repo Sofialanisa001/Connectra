@@ -43,12 +43,12 @@ class VotoRepository(private val votoDao: VotoDao) {
         return votoDao.getDislikeCountComentario(comentarioId)
     }
 
-    // ---------- NUEVO: obtener pendientes ----------
+    // obtener pendientes
     suspend fun getPendientes(): List<Voto> =
         votoDao.getVotosPendientes()
 
 
-    // ---------- NUEVO: llamar al server ----------
+    // llamar al server
     suspend fun enviarVotoAlServidor(voto: Voto): Boolean {
         return try {
 
@@ -74,7 +74,6 @@ class VotoRepository(private val votoDao: VotoDao) {
     }
 
 
-    // ---------- NUEVO: marcar sincronizado ----------
     suspend fun marcarComoSincronizado(idVoto: Int) {
         votoDao.marcarVotoSincronizado(idVoto)
     }

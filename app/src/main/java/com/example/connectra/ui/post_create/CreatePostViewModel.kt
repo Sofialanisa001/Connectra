@@ -70,15 +70,10 @@ class CreatePostViewModel(
                     )
                     }
 
-                    // ✅ 1) SIEMPRE guardar solo UNA VEZ en local
+                    //  guardar en local
                     val idLocal = repository.crearPublicacion(publicacion, imagenes)
 
-                    // ✅ 2) Avisar a la UI que ya se guardó
                     _creationStatus.postValue(PostCreationResult.Success)
-
-                    // ✅ 3) Si está PUBLICADO y el usuario tiene id_remoto, dejar que syncPendientes lo suba.
-                    //    (no lo subas también desde aquí, así evitas caminos duplicados)
-                    //    Tu FeedFragment ya llama a feedViewModel.syncPendientes() al volver.
 
                 } catch (e: Exception) {
                     _creationStatus.postValue(

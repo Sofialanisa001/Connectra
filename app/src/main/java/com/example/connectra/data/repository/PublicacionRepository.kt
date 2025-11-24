@@ -34,10 +34,7 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
         fecha: String
     ) {
         publicacionDao.reemplazarIdLocalConRemoto(idLocal, idRemoto)
-
         publicacionDao.marcarComoSincronizado(idRemoto)
-
-        // NO insertar imágenes otra vez
     }
     suspend fun crearPublicacionEnServidor(publicacion: Publicacion): Int? {
         return try {
@@ -111,7 +108,7 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
     }
 
 
-    // Obtener publicaciones con sus detalles (solo imagenes ACTIVAS)
+    // Obtener publicaciones con sus detalles
     suspend fun getPublicacionesConDetalles(): List<PublicacionConDetalles> {
         return publicacionDao.getPublicacionesConDetalles().map { pub ->
             pub.copy(
@@ -156,10 +153,10 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
     suspend fun eliminarPublicacionLogicamente(publicacionId: Int) {
         val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
 
-        // Marca la publicación como "ELIMINADO"
+        // Marca la publicación como ELIMINADO
         publicacionDao.actualizarEstadoPublicacion(publicacionId, "ELIMINADO", timestamp)
 
-        // Marca todas sus imágenes como "ELIMINADO"
+        // Marca todas sus imágenes como ELIMINADO
         publicacionDao.actualizarEstadoImagenes(publicacionId, "ELIMINADO", timestamp)
     }
 
@@ -174,9 +171,7 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
 
             val publicacionesServidor = response.body()!!.datos
 
-            // ---------------------------
-            // 1) CREAR / ACTUALIZAR USUARIOS PRIMERO
-            // ---------------------------
+            // crear y actualizar usuarios
             for (pubDto in publicacionesServidor) {
 
                 val avatarBytes = if (!pubDto.avatar_usuario.isNullOrEmpty()) {
@@ -216,15 +211,11 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                 }
             }
 
-            // ---------------------------
-            // 2) OBTENER LISTA DE IDS
-            // ---------------------------
+            // lista de ids
             val idsRemotosServidor = publicacionesServidor.map { it.id_publicacion }.toSet()
             val idsLocalesRemotos = publicacionDao.getAllRemoteIds().toSet()
 
-            // ---------------------------
-            // 3) ELIMINAR PUBLICACIONES QUE YA NO EXISTEN EN SERVIDOR
-            // ---------------------------
+            // eliminar local ublicaciones que ya no existen en el servidor (que estan como eliminadas)
             val idsParaEliminar = idsLocalesRemotos.filter { it !in idsRemotosServidor }
 
 
@@ -233,16 +224,14 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                 publicacionDao.eliminarPublicacion(idRemoto)
             }
 
-            // ---------------------------
-            // 4) INSERTAR / ACTUALIZAR PUBLICACIONES DEL SERVIDOR
-            // ---------------------------
+            // insertar y actualizar publicaciones
             for (pubDto in publicacionesServidor) {
 
                 val usuarioLocal = usuarioDao.findByIdRemoto(pubDto.id_usuario)
-                    ?: continue // No debería pasar porque arriba ya los creamos
+                    ?: continue
 
                 val pubEntity = Publicacion(
-                    id_publicacion = pubDto.id_publicacion,  // ID remoto
+                    id_publicacion = pubDto.id_publicacion,
                     id_usuario = usuarioLocal.id_usuario,
                     id_usuario_remoto = pubDto.id_usuario,
                     titulo = pubDto.titulo,
@@ -267,10 +256,10 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                     )
                 }
 
-                // BORRAR IMÁGENES PREVIAS DE ESTA PUBLICACIÓN
+                // borrar imagenes de publicación
                 publicacionDao.eliminarImagenesDePublicacion(pubDto.id_publicacion)
 
-                // INSERTAR PUBLICACIÓN Y SUS IMÁGENES
+                // insertar publicación y sus imagenes
                 publicacionDao.insertPublicacionConImagenes(pubEntity, imagenesEntity)
             }
 
@@ -387,7 +376,7 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                 continue
             }
 
-            // 1. SUBIR publicación
+            // subir publicación
             val idRemoto = crearPublicacionEnServidor(pub)
 
             if (idRemoto == null) {
@@ -396,14 +385,14 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
 
             Log.d("SYNC", "aaaa")
 
-            // 2. Obtener imágenes locales
+            // obtener imágenes locales
             val imagenes = publicacionDao.getImagenIdsPorPublicacion(pub.id_publicacion)
                 .map { idImg -> publicacionDao.getImagenById(idImg) }
                 .filterNotNull()
 
             Log.d("SYNC", "Publicación ${pub.id_publicacion} tiene ${imagenes.size} imágenes")
 
-            // 3. Subir imágenes al servidor
+            // sbir imágenes al servidor
             for (img in imagenes) {
                 crearImagenEnServidor(idRemoto, img)
             }
@@ -413,7 +402,7 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                 nuevoIdRemoto = idRemoto
             )
 
-            // ahora ya puedes marcar como sincronizado con el nuevo id
+            // marcar como sincronizado con el nuevo id
             publicacionDao.marcarComoSincronizado(idRemoto)
 
 

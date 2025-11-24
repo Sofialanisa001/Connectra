@@ -113,7 +113,6 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
         }
 
         createPostViewModel.creationStatus.observe(viewLifecycleOwner) { result ->
-            // Reactivamos el botón por si falló y quiere intentar de nuevo
             binding.btnPublicar.isEnabled = true
 
             when (result) {
@@ -214,7 +213,7 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
 
             // Redimensiona el bitmap para no ocupar tanta memoria
             val rotatedBitmap = fixImageRotation(uri, originalBitmap)
-            val resized = resizeBitmap(rotatedBitmap, 600) // Redimensiona a 600px max
+            val resized = resizeBitmap(rotatedBitmap, 600)
 
             listaFotos.add(FotoItem(bitmap = resized))
             fotoAdapter.notifyItemInserted(listaFotos.size - 1)

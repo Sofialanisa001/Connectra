@@ -42,14 +42,14 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
             val response = RetrofitClient.api.registrarUsuario(usuarioDto)
 
             if (!response.isSuccessful) {
-                // Hay internet, pero error 500/404
+                // hay internet, pero error 500/404
                 val errorReal = response.errorBody()?.string() ?: "Error desconocido"
                 throw Exception("SERVER_ERROR: $errorReal")
             }
 
             val body = response.body()
             if (body?.exito == true) {
-                // HAY INTERNET Y EL SERVIDOR ACEPTÓ
+                // hay internet y todo bien
                 Log.d("API_TEST", "Registro exitoso en servidor.")
                 val idRemotoRecibido = body.id_usuario
 
@@ -70,58 +70,16 @@ class UsuarioRepository(private val userDao: UsuarioDao) {
             Log.e("REGISTER_DEBUG", "Fallo de Red/IO: ${e.message}")
             e.printStackTrace()
 
-            // ESTO SÍ ES FALTA DE INTERNET
+            // falta de internet
             throw Exception("NETWORK_ERROR: No tienes conexión a internet o el servidor no responde.")
 
         } catch (e: Exception) {
             Log.e("REGISTER_DEBUG", "Fallo General: ${e.message}")
             e.printStackTrace()
 
-            // Este catch atrapa las excepciones que lanzamos nosotros arriba
             throw e
         }
     }
-
-    suspend fun saveOrUpdateUserFromServer(usuarioServer: Usuario) {
-
-        // Buscar por correo
-        val existente = userDao.findUsuarioByAlias(usuarioServer.alias)
-
-        if (existente != null) {
-            val actualizado = usuarioServer.copy(
-                id_usuario = existente.id_usuario,    // conservar ID LOCAL
-                id_remoto = usuarioServer.id_remoto,  // guardar el remoto
-                sincronizado = true
-            )
-
-            userDao.updateUsuario(actualizado)
-
-        } else {
-            // No existe → insertarlo como nuevo
-            val nuevo = usuarioServer.copy(
-                id_usuario = 0,                       // autogenerado por Room
-                id_remoto = usuarioServer.id_remoto,  // id remoto
-                sincronizado = true
-            )
-
-            userDao.insertUsuario(nuevo)
-        }
-    }
-
-    suspend fun marcarUsuarioComoSincronizado(id: Int) {
-        userDao.marcarUsuarioComoSincronizado(id)
-    }
-
-
-    // Busca un usuario con email y contrasena
-    suspend fun findUserByCredentials(email: String, passwordPlana: String): Usuario? {
-
-        // Convertir la contraseña a hash EXACTAMENTE igual que cuando se guardó
-        val hashed = hashPassword(passwordPlana)
-
-        return userDao.findUsuarioByCredentials(email, hashed)
-    }
-
 
     suspend fun loginAndSync(email: String, passwordPlana: String): Usuario? {
         val hashed = hashPassword(passwordPlana)

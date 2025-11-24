@@ -66,7 +66,6 @@ class FeedViewModel(
     }
 
 
-
     // Función para obtener los datos
     fun cargarPublicaciones(showLoading: Boolean = true) {
         viewModelScope.launch {
@@ -89,7 +88,6 @@ class FeedViewModel(
                 val listaAnterior = _publicaciones.value
 
                 if (listaAnterior != null && listaAnterior.isNotEmpty()) {
-                    // mantén posición y solo actualiza los datos que coinciden
                     if (listaAnterior.size == lista.size) {
                         _publicaciones.postValue(lista)
                         return@launch
@@ -104,13 +102,6 @@ class FeedViewModel(
             }
         }
     }
-
-    fun agregarPublicacionAlInicio(pub: PublicacionConDetalles) {
-        val lista = _publicaciones.value?.toMutableList() ?: mutableListOf()
-        lista.add(0, pub)
-        _publicaciones.postValue(lista)
-    }
-
 
     fun syncPendientes() = viewModelScope.launch {
         publicacionRepository.syncPendientes()
@@ -132,28 +123,27 @@ class FeedViewModel(
     fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
 
-            // 1. Obtener el voto actual
+            // obtener el voto actual
             val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
 
             val nuevoVoto: Voto = when {
 
-                // NO EXISTE voto → crear uno
+                // si no existe el voto se crea
                 votoActual == null -> Voto(
                     id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
                     id_comentario = null,
                     target = "PUBLICACION",
                     tipo = tipoVoto,        // LIKE / DISLIKE
-                    estado = "ACTIVO",      // crea voto
+                    estado = "ACTIVO",
                     sincronizado = false,
                     estado_local = "CREADO"
                 )
 
-                // EXISTE y el mismo tipo (LIKE→LIKE o DISLIKE→DISLIKE)
-                // => QUITAR VOTO
+                // EXISTE y el mismo tipo se hace toggle
                 votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" ->
                     votoActual.copy(
-                        estado = "INACTIVO", // <-- esto es lo que borra en el server
+                        estado = "INACTIVO",
                         sincronizado = false,
                         estado_local = "ELIMINADO"
                     )
@@ -169,19 +159,19 @@ class FeedViewModel(
             }
 
 
-            // ---- ACTUALIZAR CONTADORES LOCALMENTE ----
+            //  ACTUALIZAR CONTADORES LOCALMENTE
             if (votoActual == null) {
                 // Primer voto
                 if (tipoVoto == "LIKE") publicacionRepository.incrementarLike(publicacionId)
                 else publicacionRepository.incrementarDislike(publicacionId)
 
             } else if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
-                // Estaba activo -> ahora se elimina
+                // se elimina
                 if (tipoVoto == "LIKE") publicacionRepository.decrementarLike(publicacionId)
                 else publicacionRepository.decrementarDislike(publicacionId)
 
             } else {
-                // Cambió de tipo (LIKE → DISLIKE o DISLIKE → LIKE)
+                // Cambió de tipo
                 if (tipoVoto == "LIKE") {
                     publicacionRepository.incrementarLike(publicacionId)
                     publicacionRepository.decrementarDislike(publicacionId)
@@ -190,32 +180,27 @@ class FeedViewModel(
                     publicacionRepository.decrementarLike(publicacionId)
                 }
             }
-            // 2. Guardar localmente
+            // guardar localmente
             votoRepository.upsertVoto(nuevoVoto)
 
-            // 3. Actualizar UI
+            // actualizar UI
             actualizarItemEnLista(publicacionId)
 
-            // 4. Mandar al server
+            // mandar al server
             val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
             Log.d("Connectra", "Voto enviado al servidor: $enviado")
             Log.d("Connectra", "Voto enviado al servidor: $nuevoVoto")
 
             if (enviado) {
-                // Leer nuevamente para obtener id_voto exacto
                 val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
 
                 if (nuevoVoto.estado == "INACTIVO") {
-                    // ❗ Si el SP borró el voto, bórralo también en LOCAL
                     if (votoFinal != null) {
-                        // aun hay voto en local → eliminarlo
-                        // necesitas agregar un DAO delete (te lo dejo abajo)
                         votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
                         actualizarItemEnLista(publicacionId)
 
                     }
                 } else {
-                    // Voto queda registrado, marcar sincronizado
                     votoFinal?.let {
                         votoRepository.marcarComoSincronizado(it.id_voto)
                     }
