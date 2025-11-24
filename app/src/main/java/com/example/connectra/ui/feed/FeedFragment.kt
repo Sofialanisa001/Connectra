@@ -3,6 +3,7 @@ package com.example.connectra.ui.feed
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -71,10 +72,16 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
 
             feedViewModel.refrescarDatosSilenciosamente()
 
+
             val nuevoPost = arguments?.getBoolean("nuevoPost") == true
+            Log.d("SYNCa", "nuevoPost${nuevoPost}")
+
             if (nuevoPost) {
                 binding.postsRecyclerView.scrollToPosition(0)
+                Log.d("SYNCa", "Scroll to top")
             }
+
+            Log.d("SYNCa", "Scroll to top")
 
         }
 
@@ -107,11 +114,11 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
         }
 
         // refrescar feed del servidor cuando regrese al fragment
-        lifecycleScope.launch(Dispatchers.IO) {
+        /*lifecycleScope.launch(Dispatchers.IO) {
             try {
                 feedViewModel.refrescarDatosSilenciosamente()
             } catch (_: Exception) {}
-        }
+        }*/
     }
 
 

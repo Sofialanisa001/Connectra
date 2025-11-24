@@ -369,11 +369,8 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
         val pendientes = publicacionDao.obtenerPendientesDeSubir()
 
         if (pendientes.isEmpty()) {
-            Log.d("SYNC", "No hay publicaciones pendientes")
             return
         }
-
-        Log.d("SYNC", "Encontradas ${pendientes.size} publicaciones pendientes")
 
         for (pub in pendientes) {
 
@@ -386,23 +383,22 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
             val idRemoto = crearPublicacionEnServidor(pub)
 
             if (idRemoto == null) {
-                Log.e("SYNCa", "No se pudo subir la publicación ${pub.id_publicacion}")
                 continue
             }
 
-            Log.d("SYNCa", "despues de idRemoto ${idRemoto}")
+            Log.d("SYNC", "aaaa")
+
             // 2. Obtener imágenes locales
             val imagenes = publicacionDao.getImagenIdsPorPublicacion(pub.id_publicacion)
                 .map { idImg -> publicacionDao.getImagenById(idImg) }
                 .filterNotNull()
 
+            Log.d("SYNC", "Publicación ${pub.id_publicacion} tiene ${imagenes.size} imágenes")
+
             // 3. Subir imágenes al servidor
-            Log.d("SYNCa", "antes de imagenes ${imagenes}")
             for (img in imagenes) {
                 crearImagenEnServidor(idRemoto, img)
             }
-            Log.d("SYNCa", "Imágenes de publicación ${pub.id_publicacion} sincronizadas")
-
 
             publicacionDao.reemplazarIdLocalConRemotoYActualizarImagenes(
                 idLocal = pub.id_publicacion,

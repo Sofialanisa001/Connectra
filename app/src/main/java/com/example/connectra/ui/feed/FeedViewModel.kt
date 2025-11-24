@@ -46,6 +46,7 @@ class FeedViewModel(
             publicacionRepository.syncPendientes()
             publicacionRepository.syncFeedConServidor()
             cargarPublicaciones(showLoading = false)
+            sincronizando = false
 
         } catch (e: Exception) {
             _error.postValue("Error al sincronizar")

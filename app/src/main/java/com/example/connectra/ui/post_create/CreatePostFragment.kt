@@ -345,8 +345,7 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
                 findNavController().navigate(
                     R.id.feedFragment,
                     bundleOf(
-                        "startTab" to "feed",
-                        "nuevoPost" to true        // 👈⚡ AGREGADO
+                        "startTab" to "feed"
                     ),
                     navOptions
                 )

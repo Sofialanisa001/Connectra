@@ -1,5 +1,6 @@
 package com.example.connectra.ui.account.posts
 
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -61,46 +62,73 @@ class MyPostViewModel(
     fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
 
-            // obtener voto actual en BD local
+            // 1. Obtener el voto actual
             val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
 
             val nuevoVoto: Voto = when {
 
-
-                //  NO EXISTE voto previo → crear uno
+                // NO EXISTE voto → crear uno
                 votoActual == null -> Voto(
                     id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
                     id_comentario = null,
                     target = "PUBLICACION",
-                    tipo = tipoVoto,
-                    estado = "ACTIVO",
+                    tipo = tipoVoto,        // LIKE / DISLIKE
+                    estado = "ACTIVO",      // crea voto
                     sincronizado = false,
                     estado_local = "CREADO"
                 )
 
-                //  B) Existe y es el mismo tipo (LIKE→LIKE o DISLIKE→DISLIKE)
-                //     → el usuario está quitando su voto
-                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" -> votoActual.copy(
-                    estado = "INACTIVO",
-                    sincronizado = false,
-                    estado_local = "ACTUALIZADO"
-                )
+                // EXISTE y el mismo tipo (LIKE→LIKE o DISLIKE→DISLIKE)
+                // => QUITAR VOTO
+                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" ->
+                    votoActual.copy(
+                        estado = "INACTIVO", // <-- esto es lo que borra en el server
+                        sincronizado = false,
+                        estado_local = "ELIMINADO"
+                    )
 
-                //  C) Existe pero el usuario cambia LIKE ↔ DISLIKE
-                else -> votoActual.copy(
-                    tipo = tipoVoto,
-                    estado = "ACTIVO",
-                    sincronizado = false,
-                    estado_local = "ACTUALIZADO"
-                )
+                // EXISTE pero cambia de tipo
+                else ->
+                    votoActual.copy(
+                        tipo = tipoVoto,
+                        estado = "ACTIVO",
+                        sincronizado = false,
+                        estado_local = "ACTUALIZADO"
+                    )
             }
 
-            // 2. Guardar local (se enviará al servidor luego)
+            // 2. Guardar localmente
             votoRepository.upsertVoto(nuevoVoto)
 
-            // 3. Actualizar UI sin refrescar todo
+            // 3. Actualizar UI
             actualizarItemEnLista(publicacionId)
+
+            // 4. Mandar al server
+            val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
+            Log.d("Connectra", "Voto enviado al servidor: $enviado")
+            Log.d("Connectra", "Voto enviado al servidor: $nuevoVoto")
+
+            if (enviado) {
+                // Leer nuevamente para obtener id_voto exacto
+                val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+                if (nuevoVoto.estado == "INACTIVO") {
+                    // ❗ Si el SP borró el voto, bórralo también en LOCAL
+                    if (votoFinal != null) {
+                        // aun hay voto en local → eliminarlo
+                        // necesitas agregar un DAO delete (te lo dejo abajo)
+                        votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
+                        actualizarItemEnLista(publicacionId)
+
+                    }
+                } else {
+                    // Voto queda registrado, marcar sincronizado
+                    votoFinal?.let {
+                        votoRepository.marcarComoSincronizado(it.id_voto)
+                    }
+                }
+            }
         }
     }
 
