@@ -262,5 +262,13 @@ interface PublicacionDao {
     @Query("DELETE FROM publicaciones WHERE id_publicacion = :idRemoto")
     suspend fun eliminarPublicacion(idRemoto: Int)
 
+    @Query("UPDATE imagenes SET id_publicacion = :nuevoIdRemoto WHERE id_publicacion = :idLocal")
+    suspend fun actualizarIdPublicacionEnImagenes(idLocal: Int, nuevoIdRemoto: Int)
+
+    @Transaction
+    suspend fun reemplazarIdLocalConRemotoYActualizarImagenes(idLocal: Int, nuevoIdRemoto: Int) {
+        reemplazarIdLocalConRemoto(idLocal, nuevoIdRemoto)
+        actualizarIdPublicacionEnImagenes(idLocal, nuevoIdRemoto)
+    }
 
 }

@@ -14,11 +14,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/background"
-        android:padding="16dp"
         android:elevation="15dp"
-        app:layout_constraintTop_toTopOf="parent"
+        android:padding="16dp"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintTop_toTopOf="parent">
 
         <!--    Busqueda    -->
         <androidx.constraintlayout.widget.ConstraintLayout
@@ -32,15 +32,15 @@
                 android:layout_height="wrap_content"
                 android:background="@android:color/transparent"
                 android:hint="@string/search_icon_description"
-                android:textColorHint="@color/gray"
-                android:textColor="@color/text"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"
-                android:paddingTop="20dp"
-                android:paddingBottom="20dp"
                 android:paddingStart="20dp"
+                android:paddingTop="20dp"
                 android:paddingEnd="8dp"
+                android:paddingBottom="20dp"
+                android:textColor="@color/text"
+                android:textColorHint="@color/gray"
                 android:textSize="16sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/search_icon"
@@ -80,7 +80,10 @@
             android:paddingTop="8dp"
             android:clipToPadding="false"
             tools:listitem="@layout/item_post" />
+
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+
 
     <!-- Circulo de cargando -->
     <ProgressBar

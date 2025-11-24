@@ -70,16 +70,24 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
             feedViewModel.syncPendientes()
 
             feedViewModel.refrescarDatosSilenciosamente()
+
+            val nuevoPost = arguments?.getBoolean("nuevoPost") == true
+            if (nuevoPost) {
+                binding.postsRecyclerView.scrollToPosition(0)
+            }
+
         }
 
         // SwipeRefresh
         binding.swipeRefresh.setOnRefreshListener {
             lifecycleScope.launch {
-                feedViewModel.syncFull()
-                //feedViewModel.refrescarDatosSilenciosamente()
+                feedViewModel.syncVotosPendientes()
+                feedViewModel.syncPendientes()
+                feedViewModel.refrescarDatosSilenciosamente()
                 binding.swipeRefresh.isRefreshing = false
             }
         }
+
 
     }
 
@@ -140,10 +148,7 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
     // Conecta los LiveData del ViewModel a la UI
     private fun observeViewModel() {
         feedViewModel.publicaciones.observe(viewLifecycleOwner) { listaDePublicaciones ->
-
-            val nuevaLista = listaDePublicaciones?.map { it.copy() }
-
-            postAdapter.submitList(nuevaLista)
+            postAdapter.submitList(listaDePublicaciones)
         }
 
         feedViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
@@ -200,6 +205,8 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
             performSearch(binding.searchInput.text.toString())
         }
     }
+
+
 
     override fun onDestroyView() {
         super.onDestroyView()

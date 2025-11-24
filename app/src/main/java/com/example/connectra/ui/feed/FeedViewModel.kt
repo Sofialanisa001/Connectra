@@ -1,5 +1,7 @@
 package com.example.connectra.ui.feed
 
+import android.content.Context
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -11,6 +13,7 @@ import com.example.connectra.data.repository.ComentarioRepository
 import com.example.connectra.data.repository.FavoritoRepository
 import com.example.connectra.data.repository.PublicacionRepository
 import com.example.connectra.data.repository.VotoRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class FeedViewModel(
@@ -51,6 +54,8 @@ class FeedViewModel(
         }
     }
 
+
+
     /** SwipeRefresh o refresco silencioso */
 
 
@@ -81,6 +86,16 @@ class FeedViewModel(
                     pub.isFavorito = favoritoRepository.isFavorito(pub.publicacion.id_publicacion, loggedInUserId)
                 }
 
+                val listaAnterior = _publicaciones.value
+
+                if (listaAnterior != null && listaAnterior.isNotEmpty()) {
+                    // mantén posición y solo actualiza los datos que coinciden
+                    if (listaAnterior.size == lista.size) {
+                        _publicaciones.postValue(lista)
+                        return@launch
+                    }
+                }
+
                 _publicaciones.value = lista
                 if (showLoading) _isLoading.value = false
             } catch (e: Exception) {
@@ -90,41 +105,108 @@ class FeedViewModel(
         }
     }
 
+    fun agregarPublicacionAlInicio(pub: PublicacionConDetalles) {
+        val lista = _publicaciones.value?.toMutableList() ?: mutableListOf()
+        lista.add(0, pub)
+        _publicaciones.postValue(lista)
+    }
+
+
     fun syncPendientes() = viewModelScope.launch {
         publicacionRepository.syncPendientes()
     }
 
+    fun syncVotosPendientes() = viewModelScope.launch(Dispatchers.IO) {
+        val pendientes = votoRepository.getPendientes()
+
+        for (v in pendientes) {
+            val enviado = votoRepository.enviarVotoAlServidor(v)
+
+            if (enviado) {
+                votoRepository.marcarComoSincronizado(v.id_voto)
+            }
+        }
+    }
 
 
     fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
-            val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
-            val nuevoVoto: Voto
 
-            if (votoActual == null) {
-                nuevoVoto = Voto(
+            // 1. Obtener el voto actual
+            val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+            val nuevoVoto: Voto = when {
+
+                // NO EXISTE voto → crear uno
+                votoActual == null -> Voto(
                     id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
                     id_comentario = null,
-                    tipo = tipoVoto,
-                    estado = "ACTIVO",
-                    target = "PUBLICACION"
+                    target = "PUBLICACION",
+                    tipo = tipoVoto,        // LIKE / DISLIKE
+                    estado = "ACTIVO",      // crea voto
+                    sincronizado = false,
+                    estado_local = "CREADO"
                 )
-            } else {
-                // El usuario ya había votado
-                if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
-                    nuevoVoto = votoActual.copy(estado = "INACTIVO")
-                } else {
-                    nuevoVoto = votoActual.copy(tipo = tipoVoto, estado = "ACTIVO")
-                }
+
+                // EXISTE y el mismo tipo (LIKE→LIKE o DISLIKE→DISLIKE)
+                // => QUITAR VOTO
+                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" ->
+                    votoActual.copy(
+                        estado = "INACTIVO", // <-- esto es lo que borra en el server
+                        sincronizado = false,
+                        estado_local = "ELIMINADO"
+                    )
+
+                // EXISTE pero cambia de tipo
+                else ->
+                    votoActual.copy(
+                        tipo = tipoVoto,
+                        estado = "ACTIVO",
+                        sincronizado = false,
+                        estado_local = "ACTUALIZADO"
+                    )
             }
 
+            // 2. Guardar localmente
             votoRepository.upsertVoto(nuevoVoto)
 
-            // Evita flashazo
+            // 3. Actualizar UI
             actualizarItemEnLista(publicacionId)
+
+            // 4. Mandar al server
+            val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
+            Log.d("Connectra", "Voto enviado al servidor: $enviado")
+            Log.d("Connectra", "Voto enviado al servidor: $nuevoVoto")
+
+            if (enviado) {
+                // Leer nuevamente para obtener id_voto exacto
+                val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+                if (nuevoVoto.estado == "INACTIVO") {
+                    // ❗ Si el SP borró el voto, bórralo también en LOCAL
+                    if (votoFinal != null) {
+                        // aun hay voto en local → eliminarlo
+                        // necesitas agregar un DAO delete (te lo dejo abajo)
+                        votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
+                        actualizarItemEnLista(publicacionId)
+
+                    }
+                } else {
+                    // Voto queda registrado, marcar sincronizado
+                    votoFinal?.let {
+                        votoRepository.marcarComoSincronizado(it.id_voto)
+                    }
+                }
+            }
         }
     }
+
+
+
+
+
+
     fun togglePostFavorito(publicacionId: Int) {
         viewModelScope.launch {
             val favoritoActual = favoritoRepository.getFavorito(publicacionId, loggedInUserId)
@@ -174,11 +256,20 @@ class FeedViewModel(
     }
     suspend fun refrescarDatosSilenciosament2e() {
         publicacionRepository.syncFeedConServidor()
+        cargarPublicaciones(showLoading = false)
     }
 
     suspend fun refrescarDatosSilenciosamente() {
         if (sincronizando) return
-        syncFull()
+        sincronizando = true
+
+        try {
+            syncFull()
+            cargarPublicaciones(showLoading = false)
+        } finally {
+            sincronizando = false
+        }
     }
+
 
 }

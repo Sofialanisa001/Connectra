@@ -87,21 +87,49 @@ class FavoritesViewModel(
 
     fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
+
+            // obtener voto actual en BD local
             val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
-            val nuevoVoto: Voto = if (votoActual == null) {
-                Voto(id_usuario = loggedInUserId, id_publicacion = publicacionId, id_comentario = null, tipo = tipoVoto, estado = "ACTIVO")
-            } else {
-                if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
-                    votoActual.copy(estado = "INACTIVO")
-                } else {
-                    votoActual.copy(tipo = tipoVoto, estado = "ACTIVO")
-                }
+
+            val nuevoVoto: Voto = when {
+
+
+                //  NO EXISTE voto previo → crear uno
+                votoActual == null -> Voto(
+                    id_usuario = loggedInUserId,
+                    id_publicacion = publicacionId,
+                    id_comentario = null,
+                    target = "PUBLICACION",
+                    tipo = tipoVoto,
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
+                )
+
+                //  B) Existe y es el mismo tipo (LIKE→LIKE o DISLIKE→DISLIKE)
+                //     → el usuario está quitando su voto
+                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" -> votoActual.copy(
+                    estado = "INACTIVO",
+                    sincronizado = false,
+                    estado_local = "ACTUALIZADO"
+                )
+
+                //  C) Existe pero el usuario cambia LIKE ↔ DISLIKE
+                else -> votoActual.copy(
+                    tipo = tipoVoto,
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "ACTUALIZADO"
+                )
             }
+
+            // 2. Guardar local (se enviará al servidor luego)
             votoRepository.upsertVoto(nuevoVoto)
+
+            // 3. Actualizar UI sin refrescar todo
             actualizarItemEnLista(publicacionId)
         }
     }
-
     fun togglePostFavorito(publicacionId: Int) {
         viewModelScope.launch {
             val favoritoActual = favoritoRepository.getFavorito(publicacionId, loggedInUserId)

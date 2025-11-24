@@ -4,12 +4,13 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import com.example.connectra.data.model.Voto
 
 @Dao
 interface VotoDao {
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertVoto(voto: Voto)
 
     @Query("""
@@ -83,4 +84,16 @@ interface VotoDao {
           AND estado = 'ACTIVO'
     """)
     suspend fun getDislikeCountComentario(comentarioId: Int): Int
+
+    // Obtener votos que NO están sincronizados
+    @Query("SELECT * FROM votos WHERE sincronizado = 0")
+    suspend fun getVotosPendientes(): List<Voto>
+
+    // Marcar voto sincronizado
+    @Query("UPDATE votos SET sincronizado = 1, estado_local = 'SINCRONIZADO' WHERE id_voto = :idVoto")
+    suspend fun marcarVotoSincronizado(idVoto: Int)
+
+    @Query("DELETE FROM votos WHERE id_usuario = :userId AND id_publicacion = :publicacionId")
+    suspend fun borrarVotoPublicacion(userId: Int, publicacionId: Int)
+
 }

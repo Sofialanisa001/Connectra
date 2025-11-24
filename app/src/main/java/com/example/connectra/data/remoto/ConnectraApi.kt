@@ -123,6 +123,15 @@ data class RespuestaGenerica(
     val mensaje: String
 )
 
+data class VotoDto(
+    val id_usuario: Int,
+    val id_publicacion: Int?,
+    val id_comentario: Int?,
+    val target: String, // "PUBLICACION" o "COMENTARIO"
+    val tipo: String,   // "LIKE" o "DISLIKE"
+    val estado: String
+)
+
 
 interface ConnectraApi {
     // ruta para la api
@@ -154,5 +163,14 @@ interface ConnectraApi {
 
     @POST("Connectra/actualizar_usuario.php")
     suspend fun actualizarUsuario(@Body dto: ActualizarUsuarioDto): Response<RespuestaGenerica>
+
+    @POST("Connectra/voto.php")
+    suspend fun guardarVoto(
+        @Body dto: VotoDto
+    ): Response<RespuestaGenerica>
+
+    @POST("Connectra/voto.php")
+    suspend fun enviarVoto(@Body dto: VotoDto): Response<RespuestaGenerica>
+
 
 }

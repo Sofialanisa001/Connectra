@@ -249,7 +249,7 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val listaImagenesBytes = listaFotos.map { fotoItem ->
                 val outputStream = ByteArrayOutputStream()
-                fotoItem.bitmap.compress(Bitmap.CompressFormat.PNG, 90, outputStream)
+                fotoItem.bitmap.compress(Bitmap.CompressFormat.JPEG, 88, outputStream)
                 Pair(outputStream.toByteArray(), fotoItem.descripcion)
             }
 
@@ -344,7 +344,10 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
             "PUBLICADO" -> {
                 findNavController().navigate(
                     R.id.feedFragment,
-                    bundleOf("startTab" to "feed"),
+                    bundleOf(
+                        "startTab" to "feed",
+                        "nuevoPost" to true        // 👈⚡ AGREGADO
+                    ),
                     navOptions
                 )
             }

@@ -221,6 +221,7 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
             // ---------------------------
             val idsParaEliminar = idsLocalesRemotos.filter { it !in idsRemotosServidor }
 
+
             for (idRemoto in idsParaEliminar) {
                 publicacionDao.eliminarImagenesDePublicacion(idRemoto)
                 publicacionDao.eliminarPublicacion(idRemoto)
@@ -385,31 +386,36 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
             val idRemoto = crearPublicacionEnServidor(pub)
 
             if (idRemoto == null) {
-                Log.e("SYNC", "No se pudo subir la publicación ${pub.id_publicacion}")
+                Log.e("SYNCa", "No se pudo subir la publicación ${pub.id_publicacion}")
                 continue
             }
 
+            Log.d("SYNCa", "despues de idRemoto ${idRemoto}")
             // 2. Obtener imágenes locales
             val imagenes = publicacionDao.getImagenIdsPorPublicacion(pub.id_publicacion)
                 .map { idImg -> publicacionDao.getImagenById(idImg) }
                 .filterNotNull()
 
             // 3. Subir imágenes al servidor
+            Log.d("SYNCa", "antes de imagenes ${imagenes}")
             for (img in imagenes) {
                 crearImagenEnServidor(idRemoto, img)
             }
+            Log.d("SYNCa", "Imágenes de publicación ${pub.id_publicacion} sincronizadas")
 
-            // 4. Reemplazar ID local (auto) por ID remoto ***IMPORTANTE***
-            publicacionDao.reemplazarIdLocalConRemoto(
+
+            publicacionDao.reemplazarIdLocalConRemotoYActualizarImagenes(
                 idLocal = pub.id_publicacion,
                 nuevoIdRemoto = idRemoto
             )
 
-            // 5. Marcar como sincronizada AHORA usando el nuevo ID remoto
+            // ahora ya puedes marcar como sincronizado con el nuevo id
             publicacionDao.marcarComoSincronizado(idRemoto)
+
 
             Log.d("SYNC", "Publicación ${pub.id_publicacion} sincronizada → remoto $idRemoto")
         }
     }
+
 
 }

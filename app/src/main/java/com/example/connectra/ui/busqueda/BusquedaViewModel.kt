@@ -1,5 +1,6 @@
 package com.example.connectra.ui.busqueda
 
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -57,26 +58,71 @@ class BusquedaViewModel(
 
     fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
-            val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
-            val nuevoVoto: Voto
 
-            if (votoActual == null) {
-                nuevoVoto = Voto(
+            // 1. Obtener el voto actual
+            val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+            val nuevoVoto: Voto = when {
+
+                // NO EXISTE voto → crear uno
+                votoActual == null -> Voto(
                     id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
                     id_comentario = null,
-                    tipo = tipoVoto,
-                    estado = "ACTIVO"
+                    target = "PUBLICACION",
+                    tipo = tipoVoto,        // LIKE / DISLIKE
+                    estado = "ACTIVO",      // crea voto
+                    sincronizado = false,
+                    estado_local = "CREADO"
                 )
-            } else {
-                if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
-                    nuevoVoto = votoActual.copy(estado = "INACTIVO")
-                } else {
-                    nuevoVoto = votoActual.copy(tipo = tipoVoto, estado = "ACTIVO")
-                }
+
+                // EXISTE y el mismo tipo (LIKE→LIKE o DISLIKE→DISLIKE)
+                // => QUITAR VOTO
+                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" ->
+                    votoActual.copy(
+                        estado = "INACTIVO", // <-- esto es lo que borra en el server
+                        sincronizado = false,
+                        estado_local = "ELIMINADO"
+                    )
+
+                // EXISTE pero cambia de tipo
+                else ->
+                    votoActual.copy(
+                        tipo = tipoVoto,
+                        estado = "ACTIVO",
+                        sincronizado = false,
+                        estado_local = "ACTUALIZADO"
+                    )
             }
+
+            // 2. Guardar localmente
             votoRepository.upsertVoto(nuevoVoto)
+
+            // 3. Actualizar UI
             actualizarItemEnLista(publicacionId)
+
+            // 4. Mandar al server
+            val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
+            Log.d("Connectra", "Voto enviado al servidor: $enviado")
+            Log.d("Connectra", "Voto enviado al servidor: $nuevoVoto")
+
+            if (enviado) {
+                // Leer nuevamente para obtener id_voto exacto
+                val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+                if (nuevoVoto.estado == "INACTIVO") {
+                    // Borrar local SÍ O SÍ, independientemente de votoFinal
+                    votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
+
+                    // Refrescar UI
+                    actualizarItemEnLista(publicacionId)
+                } else {
+                    votoFinal?.let {
+                        votoRepository.marcarComoSincronizado(it.id_voto)
+                    }
+                }
+
+            }
         }
     }
 

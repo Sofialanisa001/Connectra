@@ -1,5 +1,6 @@
 package com.example.connectra.ui.post_detail
 
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -212,32 +213,121 @@ class DetallePostViewModel(
         this.userVote = votoRepository.getVotoComentario(this.comentario.id_comentario, ID_USUARIO_ACTUAL)
     }
 
-    fun toggleVoto(tipoVoto: String) {
+    fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
-            val votoActual = votoRepository.getVotoPublicacion(publicacionId, ID_USUARIO_ACTUAL)
-            val nuevoVoto: Voto
 
-            if (votoActual == null) {
-                nuevoVoto = Voto(
-                    id_usuario = ID_USUARIO_ACTUAL,
+            val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+            val nuevoVoto: Voto = when {
+                votoActual == null -> Voto(
+                    id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
                     id_comentario = null,
+                    target = "PUBLICACION",
                     tipo = tipoVoto,
-                    estado = "ACTIVO"
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
                 )
-            } else {
-                if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
-                    nuevoVoto = votoActual.copy(estado = "INACTIVO")
+
+                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" ->
+                    votoActual.copy(
+                        estado = "INACTIVO",
+                        sincronizado = false,
+                        estado_local = "ELIMINADO"
+                    )
+
+                else ->
+                    votoActual.copy(
+                        tipo = tipoVoto,
+                        estado = "ACTIVO",
+                        sincronizado = false,
+                        estado_local = "ACTUALIZADO"
+                    )
+            }
+
+            // Guardar en local inmediatamente
+            votoRepository.upsertVoto(nuevoVoto)
+
+            // Enviar al servidor
+            val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
+
+            if (enviado) {
+
+                if (nuevoVoto.estado == "INACTIVO") {
+                    // Borrar local sí o sí
+                    votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
+                    _votoUsuario.value = null
                 } else {
-                    nuevoVoto = votoActual.copy(tipo = tipoVoto, estado = "ACTIVO")
+                    // Obtener ID asignado por Room
+                    val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+                    votoFinal?.let { votoRepository.marcarComoSincronizado(it.id_voto) }
+                    _votoUsuario.value = votoFinal
                 }
             }
 
-            votoRepository.upsertVoto(nuevoVoto)
-            _votoUsuario.value = nuevoVoto
+            // SIEMPRE refrescar contadores al final
             recargarContadoresVotos()
         }
     }
+
+
+    fun toggleVoto(tipoVoto: String) {
+        viewModelScope.launch {
+
+            val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+            val nuevoVoto: Voto = when {
+                votoActual == null -> Voto(
+                    id_usuario = loggedInUserId,
+                    id_publicacion = publicacionId,
+                    id_comentario = null,
+                    target = "PUBLICACION",
+                    tipo = tipoVoto,
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
+                )
+
+                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" ->
+                    votoActual.copy(
+                        estado = "INACTIVO",
+                        sincronizado = false,
+                        estado_local = "ELIMINADO"
+                    )
+
+                else ->
+                    votoActual.copy(
+                        tipo = tipoVoto,
+                        estado = "ACTIVO",
+                        sincronizado = false,
+                        estado_local = "ACTUALIZADO"
+                    )
+            }
+
+            // Guardar local
+            votoRepository.upsertVoto(nuevoVoto)
+
+            // Enviar al servidor
+            val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
+
+            if (enviado) {
+
+                if (nuevoVoto.estado == "INACTIVO") {
+                    votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
+                    _votoUsuario.value = null
+                } else {
+                    val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+                    votoFinal?.let { votoRepository.marcarComoSincronizado(it.id_voto) }
+                    _votoUsuario.value = votoFinal
+                }
+            }
+
+            // Actualizar contadores visuales SIEMPRE
+            recargarContadoresVotos()
+        }
+    }
+
 
     fun toggleFavorito() {
         viewModelScope.launch {
@@ -270,11 +360,14 @@ class DetallePostViewModel(
 
             if (votoActual == null) {
                 nuevoVoto = Voto(
-                    id_usuario = ID_USUARIO_ACTUAL,
-                    id_publicacion = null,
-                    id_comentario = comentarioId,
+                    id_usuario = loggedInUserId,
+                    id_publicacion = publicacionId,
+                    id_comentario = null,
+                    target = "PUBLICACION",
                     tipo = tipoVoto,
-                    estado = "ACTIVO"
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
                 )
             } else {
                 if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
