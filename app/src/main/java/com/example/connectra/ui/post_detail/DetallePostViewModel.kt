@@ -73,7 +73,7 @@ class DetallePostViewModel(
                 try {
                     val usuarioLocal = usuarioRepository.findUserById(ID_USUARIO_ACTUAL)
                     val usuarioRemoto = usuarioRepository.findUserById(usuarioLocal!!.id_usuario)
-                    comentarioRepository.syncPendientes(usuarioRemoto?.id_remoto!!)
+                    comentarioRepository.syncPendientes()
                 } catch (e: Exception) {
                     Log.e("SYNC_COM", "No se pudo sincronizar offline → online")
                 }
@@ -178,7 +178,7 @@ class DetallePostViewModel(
                 }
 
                 // intentar sincronizar con servidor
-                val remoteId = comentarioRepository.crearComentarioServer(nuevoComentario, localId,  usuarioRemoto.id_remoto)
+                val remoteId = comentarioRepository.crearComentarioServerPendiente(nuevoComentario, localId,  usuarioRemoto.id_remoto , null)
 
                 if (remoteId != null) {
                     // Ya está sincronizado
@@ -226,7 +226,7 @@ class DetallePostViewModel(
                 }
 
                 // intentar sincronizar con servidor
-                val remoteId = comentarioRepository.crearComentarioServer(nuevoComentario, localId,  usuarioRemoto.id_remoto)
+                val remoteId = comentarioRepository.crearComentarioServerPendiente(nuevoComentario, localId,  usuarioRemoto.id_remoto, comentarioPadre.comentario.id_comentario_remoto)
 
                 if (remoteId != null) {
                     // Ya está sincronizado

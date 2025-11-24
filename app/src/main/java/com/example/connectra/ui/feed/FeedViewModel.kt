@@ -70,6 +70,7 @@ class FeedViewModel(
 
         try {
             //cargarPublicaciones(showLoading = false)
+            comentarioRepository.syncPendientes()
 
             publicacionRepository.syncPendientes()
             syncVotosPendientes()
@@ -123,7 +124,8 @@ class FeedViewModel(
                     pub.likeCount = pub.publicacion.likes!!
                     pub.dislikeCount = pub.publicacion.dislikes!!
                     //pub.dislikeCount = votoRepository.getDislikesPublicacion(pub.publicacion.id_publicacion)
-                    pub.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pub.publicacion.id_publicacion)
+                    //pub.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pub.publicacion.id_publicacion)
+                    pub.comentarioCount = pub.publicacion.comentarios!!
                     pub.userVote = votoRepository.getVotoPublicacion(
                         pub.publicacion.id_publicacion,
                         loggedInUserId
@@ -292,9 +294,10 @@ class FeedViewModel(
 
             pubActualizada.likeCount = pubActualizada.publicacion.likes!!
             pubActualizada.dislikeCount = pubActualizada.publicacion.dislikes!!
+            pubActualizada.comentarioCount = pubActualizada.publicacion.comentarios!!
 
             //pubActualizada.dislikeCount = votoRepository.getDislikesPublicacion(pubActualizada.publicacion.id_publicacion)
-            pubActualizada.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pubActualizada.publicacion.id_publicacion)
+            //pubActualizada.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pubActualizada.publicacion.id_publicacion)
             pubActualizada.userVote = votoRepository.getVotoPublicacion(pubActualizada.publicacion.id_publicacion, loggedInUserId)
             pubActualizada.isFavorito = favoritoRepository.isFavorito(pubActualizada.publicacion.id_publicacion, loggedInUserId)
 

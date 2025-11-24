@@ -19,7 +19,7 @@ class ConnectraApplication : Application() {
     // Crea la instancia del repositorio, pasandole el DAO
     val userRepository by lazy { UsuarioRepository(database.userDao()) }
     val publicacionRepository by lazy { PublicacionRepository(database.publicacionDao(), applicationContext, database.userDao()) }
-    val comentarioRepository by lazy { ComentarioRepository(database.comentarioDao()) }
+    val comentarioRepository by lazy { ComentarioRepository(database.comentarioDao(), database.userDao()) }
     val votoRepository by lazy { VotoRepository(database.votoDao()) }
     val favoritoRepository by lazy {
         FavoritoRepository(database.favoritoDao(), database.userDao())
