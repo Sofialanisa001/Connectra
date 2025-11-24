@@ -37,10 +37,6 @@ class BusquedaFavoritosViewModel(
                 favoritoRepository.syncPendientes()
             } catch (e: Exception) {
                 e.printStackTrace()
-            } finally {
-                buscarPublicacionesFavoritas(
-                    query = "", aliasQuery = "", orderBy = "fecha", sortOrder = "DESC"
-                )
             }
         }
     }

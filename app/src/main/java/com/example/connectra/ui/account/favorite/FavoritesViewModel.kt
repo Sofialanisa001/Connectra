@@ -10,6 +10,7 @@ import com.example.connectra.data.model.Voto
 import com.example.connectra.data.repository.ComentarioRepository
 import com.example.connectra.data.repository.FavoritoRepository
 import com.example.connectra.data.repository.PublicacionRepository
+import com.example.connectra.data.repository.UsuarioRepository
 import com.example.connectra.data.repository.VotoRepository
 import kotlinx.coroutines.launch
 
@@ -18,6 +19,7 @@ class FavoritesViewModel(
     private val votoRepository: VotoRepository,
     private val favoritoRepository: FavoritoRepository,
     private val comentarioRepository: ComentarioRepository,
+    private val usuarioRepository: UsuarioRepository,
     private val loggedInUserId: Int
 ) : ViewModel() {
 
@@ -138,11 +140,14 @@ class FavoritesViewModel(
 
     fun togglePostFavorito(publicacionId: Int) {
         viewModelScope.launch {
+            val usuario = usuarioRepository.findUserById(loggedInUserId)
+            val idUsuarioParaFav = usuario?.id_remoto ?: loggedInUserId
+
             val favoritoActual = favoritoRepository.getFavorito(publicacionId, loggedInUserId)
 
             val nuevoFavorito: Favorito = if (favoritoActual == null) {
                 Favorito(
-                    id_usuario = loggedInUserId,
+                    id_usuario = loggedInUserId, // Guardamos ID Local en Room
                     id_publicacion = publicacionId,
                     estado = "ACTIVO",
                     sincronizado = false,
@@ -158,9 +163,7 @@ class FavoritesViewModel(
             }
 
             favoritoRepository.upsertFavorito(nuevoFavorito)
-
             refrescarPublicaciones()
-
         }
     }
 

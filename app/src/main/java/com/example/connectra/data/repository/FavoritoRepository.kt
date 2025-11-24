@@ -2,13 +2,16 @@ package com.example.connectra.data.repository
 
 import android.util.Log
 import com.example.connectra.data.local.FavoritoDao
+import com.example.connectra.data.local.UsuarioDao
 import com.example.connectra.data.model.Favorito
 import com.example.connectra.data.remoto.FavoritoDto
 import com.example.connectra.data.remoto.RetrofitClient
 
-class FavoritoRepository(private val favoritoDao: FavoritoDao) {
+class FavoritoRepository(
+    private val favoritoDao: FavoritoDao,
+    private val usuarioDao: UsuarioDao
+) {
 
-    // Guardar local y tratar de subir
     suspend fun upsertFavorito(favorito: Favorito) {
         val favoritoLocal = favorito.copy(sincronizado = false)
         favoritoDao.upsertFavorito(favoritoLocal)
@@ -16,37 +19,47 @@ class FavoritoRepository(private val favoritoDao: FavoritoDao) {
         try {
             syncPendientes()
         } catch (e: Exception) {
-            Log.e("FAV_SYNC", "No se pudo sincronizar ahora (modo offline): ${e.message}")
+            Log.e("FAV_SYNC", "Offline: ${e.message}")
         }
     }
 
     suspend fun syncPendientes() {
         val pendientes = favoritoDao.getFavoritosPendientes()
-
         if (pendientes.isEmpty()) return
 
-        val dtos = pendientes.map {
-            FavoritoDto(it.id_usuario, it.id_publicacion, it.estado)
+        val dtos = pendientes.mapNotNull { favLocal ->
+            val usuario = usuarioDao.findUsuarioById(favLocal.id_usuario)
+
+            if (usuario?.id_remoto != null) {
+                FavoritoDto(
+                    id_usuario = usuario.id_remoto,
+                    id_publicacion = favLocal.id_publicacion,
+                    estado = favLocal.estado
+                )
+            } else {
+                Log.w("FAV_SYNC", "Usuario local ${favLocal.id_usuario} no sincronizado aún.")
+                null
+            }
         }
+
+        if (dtos.isEmpty()) return
 
         try {
             val response = RetrofitClient.api.sincronizarFavoritos(dtos)
 
             if (response.isSuccessful && response.body()?.exito == true) {
-                Log.d("FAV_SYNC", "Sincronizados ${pendientes.size} favoritos con éxito.")
-
+                Log.d("FAV_SYNC", "Sincronizados ${dtos.size} favoritos.")
                 pendientes.forEach {
                     favoritoDao.marcarComoSincronizado(it.id_favorito)
                 }
             } else {
-                Log.e("FAV_SYNC", "Error del servidor al sincronizar: ${response.message()}")
+                Log.e("FAV_SYNC", "Error servidor: ${response.message()}")
             }
         } catch (e: Exception) {
-            Log.e("FAV_SYNC", "Error de red al sincronizar: ${e.message}")
+            Log.e("FAV_SYNC", "Error red: ${e.message}")
             throw e
         }
     }
-
 
     suspend fun getFavorito(publicacionId: Int, usuarioId: Int): Favorito? {
         return favoritoDao.getFavorito(publicacionId, usuarioId)

@@ -36,6 +36,7 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
             application.votoRepository,
             application.favoritoRepository,
             application.comentarioRepository,
+            application.userRepository,
             loggedInUserId
         )
     }
