@@ -69,6 +69,8 @@ class FeedViewModel(
         if (!sincronizando.compareAndSet(false, true)) return@withContext
 
         try {
+            cargarPublicaciones(showLoading = false)
+
             publicacionRepository.syncPendientes()
             syncVotosPendientes()
             delay(100)
@@ -77,7 +79,6 @@ class FeedViewModel(
             cargarPublicaciones(showLoading = false)
 
         } catch (e: CancellationException) {
-            // Cancelación normal de coroutine -- no mostrar error
             throw e
 
         } catch (e: Exception) {
@@ -125,9 +126,13 @@ class FeedViewModel(
 
                 _publicaciones.value = lista
                 if (showLoading) _isLoading.value = false
+                return@launch
+
             } catch (e: Exception) {
                 if (showLoading) _isLoading.value = false
                 _error.value = "Error al cargar las publicaciones: ${e.message}"
+                return@launch
+
             }
         }
     }

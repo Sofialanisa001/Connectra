@@ -90,8 +90,14 @@ class DetallePostViewModel(
     }
 
     private suspend fun recargarContadoresVotos() {
-        _likeCount.value = votoRepository.getLikesPublicacion(publicacionId)
-        _dislikeCount.value = votoRepository.getDislikesPublicacion(publicacionId)
+        val pubActualizada = publicacionRepository.getPublicacionPorId(publicacionId) ?: return
+
+        pubActualizada.likeCount = pubActualizada.publicacion.likes!!
+        pubActualizada.dislikeCount = pubActualizada.publicacion.dislikes!!
+        _dislikeCount.value = pubActualizada.publicacion.dislikes!!
+        _likeCount.value = pubActualizada.publicacion.likes!!
+        /*_likeCount.value = votoRepository.getLikesPublicacion(publicacionId)
+        _dislikeCount.value = votoRepository.getDislikesPublicacion(publicacionId)*/
     }
 
     private suspend fun recargarContadorComentarios() {
@@ -280,12 +286,12 @@ class DetallePostViewModel(
 
     fun toggleVoto(tipoVoto: String) {
         viewModelScope.launch {
+            val votoActual = votoRepository.getVotoPublicacion(publicacionId, ID_USUARIO_ACTUAL)
+            val nuevoVoto: Voto
 
-            val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
-
-            val nuevoVoto: Voto = when {
-                votoActual == null -> Voto(
-                    id_usuario = loggedInUserId,
+            if (votoActual == null) {
+                nuevoVoto = Voto(
+                    id_usuario = ID_USUARIO_ACTUAL,
                     id_publicacion = publicacionId,
                     id_comentario = null,
                     target = "PUBLICACION",
@@ -294,45 +300,41 @@ class DetallePostViewModel(
                     sincronizado = false,
                     estado_local = "CREADO"
                 )
-
-                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" ->
-                    votoActual.copy(
+                if (tipoVoto == "LIKE") publicacionRepository.incrementarLike(publicacionId)
+                else publicacionRepository.incrementarDislike(publicacionId)
+            } else {
+                if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
+                    nuevoVoto = votoActual.copy(
                         estado = "INACTIVO",
                         sincronizado = false,
                         estado_local = "ELIMINADO"
                     )
+                    if (tipoVoto == "LIKE") publicacionRepository.decrementarLike(publicacionId)
+                    else publicacionRepository.decrementarDislike(publicacionId)
 
-                else ->
-                    votoActual.copy(
+                } else {
+                    nuevoVoto = votoActual.copy(
                         tipo = tipoVoto,
                         estado = "ACTIVO",
                         sincronizado = false,
                         estado_local = "ACTUALIZADO"
                     )
-            }
-
-            // Guardar local
-            votoRepository.upsertVoto(nuevoVoto)
-
-            // Enviar al servidor
-            val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
-
-            if (enviado) {
-
-                if (nuevoVoto.estado == "INACTIVO") {
-                    votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
-                    _votoUsuario.value = null
-                } else {
-                    val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
-                    votoFinal?.let { votoRepository.marcarComoSincronizado(it.id_voto) }
-                    _votoUsuario.value = votoFinal
+                    if (tipoVoto == "LIKE") {
+                        publicacionRepository.incrementarLike(publicacionId)
+                        publicacionRepository.decrementarDislike(publicacionId)
+                    } else {
+                        publicacionRepository.incrementarDislike(publicacionId)
+                        publicacionRepository.decrementarLike(publicacionId)
+                    }
                 }
             }
 
-            // Actualizar contadores visuales SIEMPRE
+            votoRepository.upsertVoto(nuevoVoto)
+            _votoUsuario.value = nuevoVoto
             recargarContadoresVotos()
         }
     }
+
 
 
     fun toggleFavorito() {
