@@ -120,6 +120,11 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
         }
     }
 
+    suspend fun incrementarLike(id: Int) = publicacionDao.incrementarLike(id)
+    suspend fun decrementarLike(id: Int) = publicacionDao.decrementarLike(id)
+    suspend fun incrementarDislike(id: Int) = publicacionDao.incrementarDislike(id)
+    suspend fun decrementarDislike(id: Int) = publicacionDao.decrementarDislike(id)
+
     // Buscar publicaciones
     suspend fun buscarPublicaciones(query: String): List<PublicacionConDetalles> {
         return publicacionDao.buscarPublicacionesConDetalles(query).map { pub ->
@@ -158,9 +163,9 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
         publicacionDao.actualizarEstadoImagenes(publicacionId, "ELIMINADO", timestamp)
     }
 
-    suspend fun syncFeedConServidor() {
+    suspend fun syncFeedConServidor(id_logueado: Int) {
         try {
-            val response = RetrofitClient.api.obtenerFeed()
+            val response = RetrofitClient.api.obtenerFeed(id_logueado)
 
             if (!response.isSuccessful || response.body()?.exito != true) {
                 Log.e("FEED_SYNC", "Error al obtener feed del servidor")
@@ -194,6 +199,7 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                         telefono = null,
                         direccion = null,
                         avatar = avatarBytes,
+
                         sincronizado = true
                     )
                     usuarioDao.insertUsuario(nuevo)
@@ -244,6 +250,8 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                     estado = "PUBLICADO",
                     fecha_creacion = pubDto.fecha,
                     fecha_modificacion = pubDto.fecha,
+                    likes = pubDto.likes,
+                    dislikes = pubDto.dislikes,
                     sincronizado = true
                 )
 

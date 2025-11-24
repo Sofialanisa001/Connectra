@@ -14,6 +14,7 @@ import com.example.connectra.data.repository.FavoritoRepository
 import com.example.connectra.data.repository.PublicacionRepository
 import com.example.connectra.data.repository.VotoRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class FeedViewModel(
@@ -44,7 +45,11 @@ class FeedViewModel(
 
         try {
             publicacionRepository.syncPendientes()
-            publicacionRepository.syncFeedConServidor()
+            syncVotosPendientes()
+            delay(100)
+            publicacionRepository.syncFeedConServidor(loggedInUserId)
+            votoRepository.syncVotosUsuario(loggedInUserId)
+
             cargarPublicaciones(showLoading = false)
             sincronizando = false
 
@@ -55,22 +60,12 @@ class FeedViewModel(
         }
     }
 
+    suspend fun syncVotosUsuarioa(loggedInUserId: Int) {
+        votoRepository.syncVotosUsuario(loggedInUserId)
 
-
-    /** SwipeRefresh o refresco silencioso */
-
-
-    suspend fun syncFeedConServidorSeguro() {
-        if (sincronizacionEnProgreso) return
-        sincronizacionEnProgreso = true
-
-        try {
-            publicacionRepository.syncFeedConServidor()
-            cargarPublicaciones(showLoading = false)
-        } finally {
-            sincronizacionEnProgreso = false
-        }
     }
+
+
 
     // Función para obtener los datos
     fun cargarPublicaciones(showLoading: Boolean = true) {
@@ -80,10 +75,14 @@ class FeedViewModel(
                 val lista = publicacionRepository.getPublicacionesConDetalles()
 
                 for (pub in lista) {
-                    pub.likeCount = votoRepository.getLikesPublicacion(pub.publicacion.id_publicacion)
+                    pub.likeCount = pub.publicacion.likes!!
                     pub.dislikeCount = votoRepository.getDislikesPublicacion(pub.publicacion.id_publicacion)
                     pub.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pub.publicacion.id_publicacion)
-                    pub.userVote = votoRepository.getVotoPublicacion(pub.publicacion.id_publicacion, loggedInUserId)
+                    pub.userVote = votoRepository.getVotoPublicacion(
+                        pub.publicacion.id_publicacion,
+                        loggedInUserId
+                    )
+
                     pub.isFavorito = favoritoRepository.isFavorito(pub.publicacion.id_publicacion, loggedInUserId)
                 }
 
@@ -169,6 +168,28 @@ class FeedViewModel(
                     )
             }
 
+
+            // ---- ACTUALIZAR CONTADORES LOCALMENTE ----
+            if (votoActual == null) {
+                // Primer voto
+                if (tipoVoto == "LIKE") publicacionRepository.incrementarLike(publicacionId)
+                else publicacionRepository.incrementarDislike(publicacionId)
+
+            } else if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
+                // Estaba activo -> ahora se elimina
+                if (tipoVoto == "LIKE") publicacionRepository.decrementarLike(publicacionId)
+                else publicacionRepository.decrementarDislike(publicacionId)
+
+            } else {
+                // Cambió de tipo (LIKE → DISLIKE o DISLIKE → LIKE)
+                if (tipoVoto == "LIKE") {
+                    publicacionRepository.incrementarLike(publicacionId)
+                    publicacionRepository.decrementarDislike(publicacionId)
+                } else {
+                    publicacionRepository.incrementarDislike(publicacionId)
+                    publicacionRepository.decrementarLike(publicacionId)
+                }
+            }
             // 2. Guardar localmente
             votoRepository.upsertVoto(nuevoVoto)
 
@@ -203,11 +224,6 @@ class FeedViewModel(
         }
     }
 
-
-
-
-
-
     fun togglePostFavorito(publicacionId: Int) {
         viewModelScope.launch {
             val favoritoActual = favoritoRepository.getFavorito(publicacionId, loggedInUserId)
@@ -240,7 +256,8 @@ class FeedViewModel(
         if (index != -1) {
             val pubActualizada = publicacionRepository.getPublicacionPorId(publicacionId) ?: return
 
-            pubActualizada.likeCount = votoRepository.getLikesPublicacion(pubActualizada.publicacion.id_publicacion)
+            pubActualizada.likeCount = pubActualizada.publicacion.likes!!
+
             pubActualizada.dislikeCount = votoRepository.getDislikesPublicacion(pubActualizada.publicacion.id_publicacion)
             pubActualizada.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pubActualizada.publicacion.id_publicacion)
             pubActualizada.userVote = votoRepository.getVotoPublicacion(pubActualizada.publicacion.id_publicacion, loggedInUserId)
@@ -248,27 +265,6 @@ class FeedViewModel(
 
             listaActual[index] = pubActualizada
             _publicaciones.value = listaActual
-        }
-    }
-
-    // Spinner
-    fun refrescarPublicaciones() {
-        cargarPublicaciones(showLoading = true)
-    }
-    suspend fun refrescarDatosSilenciosament2e() {
-        publicacionRepository.syncFeedConServidor()
-        cargarPublicaciones(showLoading = false)
-    }
-
-    suspend fun refrescarDatosSilenciosamente() {
-        if (sincronizando) return
-        sincronizando = true
-
-        try {
-            syncFull()
-            cargarPublicaciones(showLoading = false)
-        } finally {
-            sincronizando = false
         }
     }
 

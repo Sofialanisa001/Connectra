@@ -2,7 +2,9 @@ package com.example.connectra.data.remoto
 
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Query
 
 
 // definir los datos que vamos a mandar
@@ -96,6 +98,9 @@ data class PublicacionRemotaDto(
     val fecha: String,
     val alias: String,
     val avatar_usuario: String?,
+    val likes: Int,
+    val dislikes: Int,
+    val user_vote: String?,
     val imagenes: List<ImagenRemotaDto>
 )
 
@@ -132,6 +137,19 @@ data class VotoDto(
     val estado: String
 )
 
+data class VotoUsuarioRemoto(
+    val id_publicacion: Int?,
+    val id_comentario: Int?,
+    val tipo: String,
+    val estado: String,
+    val target: String
+)
+
+data class RespuestaVotosUsuario(
+    val exito: Boolean,
+    val mensaje: String,
+    val votos: List<VotoUsuarioRemoto>
+)
 
 interface ConnectraApi {
     // ruta para la api
@@ -158,9 +176,6 @@ interface ConnectraApi {
         @Body dto: CrearImagenDto
     ): Response<RespuestaSP>
 
-    @POST("Connectra/obtener_feed.php")
-    suspend fun obtenerFeed(): Response<RespuestaFeed>
-
     @POST("Connectra/actualizar_usuario.php")
     suspend fun actualizarUsuario(@Body dto: ActualizarUsuarioDto): Response<RespuestaGenerica>
 
@@ -172,5 +187,14 @@ interface ConnectraApi {
     @POST("Connectra/voto.php")
     suspend fun enviarVoto(@Body dto: VotoDto): Response<RespuestaGenerica>
 
+    @GET("Connectra/obtener_feed.php")
+    suspend fun obtenerFeed(
+        @Query("loggedId") loggedId: Int
+    ): Response<RespuestaFeed>
+
+    @GET("Connectra/voto_user.php")
+    suspend fun obtenerVotosUsuario(
+        @Query("id_usuario") userId: Int
+    ): Response<RespuestaVotosUsuario>
 
 }

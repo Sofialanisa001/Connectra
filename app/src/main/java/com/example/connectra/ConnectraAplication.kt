@@ -45,7 +45,9 @@ class ConnectraApplication : Application() {
                         estado = "BORRADOR",
                         fecha_creacion = "",
                         fecha_modificacion = "",
-                        sincronizado = false
+                        sincronizado = false,
+                        likes = null,
+                        dislikes = null
                     ),
                     imagenes = emptyList()
                 )

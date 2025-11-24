@@ -26,4 +26,6 @@ interface FavoritoDao {
     // Eliminar fav
     @Query("SELECT EXISTS(SELECT 1 FROM favoritos WHERE id_publicacion = :publicacionId AND id_usuario = :usuarioId AND estado = 'ACTIVO' LIMIT 1)")
     suspend fun isFavorito(publicacionId: Int, usuarioId: Int): Boolean
+
+
 }

@@ -55,7 +55,7 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
 
                             // Descargar feed actualizado
                             (requireActivity().application as ConnectraApplication)
-                                .publicacionRepository.syncFeedConServidor()
+                                .publicacionRepository.syncFeedConServidor(result.usuario.id_usuario)
 
                         } catch (e: Exception) {
                             e.printStackTrace()

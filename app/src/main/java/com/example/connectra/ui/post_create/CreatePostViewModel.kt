@@ -53,7 +53,9 @@ class CreatePostViewModel(
                     estado = estado,
                     fecha_creacion = timestamp,
                     fecha_modificacion = timestamp,
-                    sincronizado = false
+                    sincronizado = false,
+                    likes = null,
+                    dislikes = null
                 )
 
                 val imagenes = listaImagenes.map { (bytes, desc) ->
