@@ -53,6 +53,11 @@ interface ComentarioDao {
     """)
     suspend fun actualizarIdRemoto(localId: Int, remoteId: Int, remoteIdPadre: Int?)
 
+    @Query("SELECT * FROM comentarios WHERE id_comentario_remoto = :remoteId LIMIT 1")
+    suspend fun getByRemoteId(remoteId: Int): Comentario?
+
+    @Query("UPDATE comentarios SET id_padre = :padreLocalId WHERE id_comentario = :localId")
+    suspend fun updatePadreLocal(localId: Int, padreLocalId: Int?)
 
     @Query("SELECT * FROM comentarios WHERE sincronizado = 0")
     suspend fun getComentariosPendientes(): List<Comentario>
