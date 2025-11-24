@@ -103,6 +103,14 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
     override fun onResume() {
         super.onResume()
 
+        // refrescar feed del servidor cuando regrese al fragment
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                feedViewModel.cargarPublicaciones(showLoading = false)
+
+            } catch (_: Exception) {}
+        }
+
         val prefs = requireActivity()
             .getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
 
@@ -116,12 +124,6 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
         }
 
 
-        // refrescar feed del servidor cuando regrese al fragment
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                feedViewModel.syncFull()
-            } catch (_: Exception) {}
-        }
     }
 
 

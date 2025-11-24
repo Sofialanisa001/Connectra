@@ -42,8 +42,11 @@ class MyPostViewModel(
                 val lista = publicacionRepository.getPublicacionesPorUsuario(loggedInUserId)
 
                 for (pub in lista) {
-                    pub.likeCount = votoRepository.getLikesPublicacion(pub.publicacion.id_publicacion)
-                    pub.dislikeCount = votoRepository.getDislikesPublicacion(pub.publicacion.id_publicacion)
+                    /*pub.likeCount = votoRepository.getLikesPublicacion(pub.publicacion.id_publicacion)
+                    pub.dislikeCount = votoRepository.getDislikesPublicacion(pub.publicacion.id_publicacion)*/
+                    pub.likeCount = pub.publicacion.likes!!
+                    pub.dislikeCount = pub.publicacion.dislikes!!
+
                     pub.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pub.publicacion.id_publicacion)
                     pub.userVote = votoRepository.getVotoPublicacion(pub.publicacion.id_publicacion, loggedInUserId)
                     pub.isFavorito = favoritoRepository.isFavorito(pub.publicacion.id_publicacion, loggedInUserId)
@@ -62,28 +65,27 @@ class MyPostViewModel(
     fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
 
-            // 1. Obtener el voto actual
+            // obtener el voto actual
             val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
 
             val nuevoVoto: Voto = when {
 
-                // NO EXISTE voto → crear uno
+                // si no existe el voto se crea
                 votoActual == null -> Voto(
                     id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
                     id_comentario = null,
                     target = "PUBLICACION",
                     tipo = tipoVoto,        // LIKE / DISLIKE
-                    estado = "ACTIVO",      // crea voto
+                    estado = "ACTIVO",
                     sincronizado = false,
                     estado_local = "CREADO"
                 )
 
-                // EXISTE y el mismo tipo (LIKE→LIKE o DISLIKE→DISLIKE)
-                // => QUITAR VOTO
+                // EXISTE y el mismo tipo se hace toggle
                 votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" ->
                     votoActual.copy(
-                        estado = "INACTIVO", // <-- esto es lo que borra en el server
+                        estado = "INACTIVO",
                         sincronizado = false,
                         estado_local = "ELIMINADO"
                     )
@@ -98,32 +100,47 @@ class MyPostViewModel(
                     )
             }
 
-            // 2. Guardar localmente
+
+            //  ACTUALIZAR CONTADORES LOCALMENTE
+            if (votoActual == null) {
+                // Primer voto
+                if (tipoVoto == "LIKE") publicacionRepository.incrementarLike(publicacionId)
+                else publicacionRepository.incrementarDislike(publicacionId)
+
+            } else if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
+                // se elimina
+                if (tipoVoto == "LIKE") publicacionRepository.decrementarLike(publicacionId)
+                else publicacionRepository.decrementarDislike(publicacionId)
+
+            } else {
+                // Cambió de tipo
+                if (tipoVoto == "LIKE") {
+                    publicacionRepository.incrementarLike(publicacionId)
+                    publicacionRepository.decrementarDislike(publicacionId)
+                } else {
+                    publicacionRepository.incrementarDislike(publicacionId)
+                    publicacionRepository.decrementarLike(publicacionId)
+                }
+            }
+            // guardar localmente
             votoRepository.upsertVoto(nuevoVoto)
 
-            // 3. Actualizar UI
+            // actualizar UI
             actualizarItemEnLista(publicacionId)
 
-            // 4. Mandar al server
+            // mandar al server
             val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
-            Log.d("Connectra", "Voto enviado al servidor: $enviado")
-            Log.d("Connectra", "Voto enviado al servidor: $nuevoVoto")
 
             if (enviado) {
-                // Leer nuevamente para obtener id_voto exacto
                 val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
 
                 if (nuevoVoto.estado == "INACTIVO") {
-                    // ❗ Si el SP borró el voto, bórralo también en LOCAL
                     if (votoFinal != null) {
-                        // aun hay voto en local → eliminarlo
-                        // necesitas agregar un DAO delete (te lo dejo abajo)
                         votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
                         actualizarItemEnLista(publicacionId)
 
                     }
                 } else {
-                    // Voto queda registrado, marcar sincronizado
                     votoFinal?.let {
                         votoRepository.marcarComoSincronizado(it.id_voto)
                     }
@@ -156,8 +173,11 @@ class MyPostViewModel(
         if (index != -1) {
             val pubActualizada = publicacionRepository.getPublicacionPorId(publicacionId) ?: return
 
-            pubActualizada.likeCount = votoRepository.getLikesPublicacion(pubActualizada.publicacion.id_publicacion)
-            pubActualizada.dislikeCount = votoRepository.getDislikesPublicacion(pubActualizada.publicacion.id_publicacion)
+            /*pubActualizada.likeCount = votoRepository.getLikesPublicacion(pubActualizada.publicacion.id_publicacion)
+            pubActualizada.dislikeCount = votoRepository.getDislikesPublicacion(pubActualizada.publicacion.id_publicacion)*/
+
+            pubActualizada.likeCount = pubActualizada.publicacion.likes!!
+            pubActualizada.dislikeCount = pubActualizada.publicacion.dislikes!!
             pubActualizada.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pubActualizada.publicacion.id_publicacion)
             pubActualizada.userVote = votoRepository.getVotoPublicacion(pubActualizada.publicacion.id_publicacion, loggedInUserId)
             pubActualizada.isFavorito = favoritoRepository.isFavorito(pubActualizada.publicacion.id_publicacion, loggedInUserId)

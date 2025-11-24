@@ -16,6 +16,9 @@ import com.example.connectra.data.repository.VotoRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.cancellation.CancellationException
 
 class FeedViewModel(
     private val publicacionRepository: PublicacionRepository,
@@ -33,12 +36,14 @@ class FeedViewModel(
 
     private val _error = MutableLiveData<String?>()
     val error: LiveData<String?> = _error
-    private var sincronizando = false
+    private val sincronizando = AtomicBoolean(false)
+
 
     init {
         cargarPublicaciones()
     }
 
+    /*
     suspend fun syncFull() {
         if (sincronizando) return
         sincronizando = true
@@ -54,9 +59,32 @@ class FeedViewModel(
             sincronizando = false
 
         } catch (e: Exception) {
-            _error.postValue("Error al sincronizar")
+            _error.postValue("Error al sincronizar ${e.message}")
         } finally {
             sincronizando = false
+        }
+    }*/
+
+    suspend fun syncFull() = withContext(Dispatchers.IO) {
+        if (!sincronizando.compareAndSet(false, true)) return@withContext
+
+        try {
+            publicacionRepository.syncPendientes()
+            syncVotosPendientes()
+            delay(100)
+            publicacionRepository.syncFeedConServidor(loggedInUserId)
+            votoRepository.syncVotosUsuario(loggedInUserId)
+            cargarPublicaciones(showLoading = false)
+
+        } catch (e: CancellationException) {
+            // Cancelación normal de coroutine -- no mostrar error
+            throw e
+
+        } catch (e: Exception) {
+            _error.postValue("Error al sincronizar: ${e.message}")
+
+        } finally {
+            sincronizando.set(false)
         }
     }
 
