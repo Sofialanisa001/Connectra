@@ -44,7 +44,6 @@ class CreatePostFragment : Fragment(R.layout.fragment_create_post) {
 
     // ViewModels
     private val createPostViewModel: CreatePostViewModel by viewModels {
-
         CreatePostViewModelFactory(
             (requireActivity().application as ConnectraApplication).publicacionRepository,
             (requireActivity().application as ConnectraApplication).userRepository

@@ -104,12 +104,11 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
         super.onResume()
 
         // refrescar feed del servidor cuando regrese al fragment
-        lifecycleScope.launch(Dispatchers.IO) {
+        /*lifecycleScope.launch(Dispatchers.IO) {
             try {
                 feedViewModel.cargarPublicaciones(showLoading = false)
-
             } catch (_: Exception) {}
-        }
+        }*/
 
         val prefs = requireActivity()
             .getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)

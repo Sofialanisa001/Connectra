@@ -27,17 +27,6 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
         return publicacionDao.insertPublicacionConImagenes(publicacion, imagenes)
     }
 
-    suspend fun reemplazarPublicacionLocalConRemota(
-        idLocal: Int,
-        idRemoto: Int,
-        titulo: String,
-        descripcion: String?,
-        estado: String,
-        fecha: String
-    ) {
-        publicacionDao.reemplazarIdLocalConRemoto(idLocal, idRemoto)
-        publicacionDao.marcarComoSincronizado(idRemoto)
-    }
     suspend fun crearPublicacionEnServidor(publicacion: Publicacion): Int? {
         return try {
             val idRemotoUsuario = publicacion.id_usuario_remoto
