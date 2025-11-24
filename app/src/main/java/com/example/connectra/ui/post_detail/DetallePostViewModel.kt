@@ -63,8 +63,14 @@ class DetallePostViewModel(
                 _isFavorito.value = favoritoRepository.isFavorito(publicacionId, ID_USUARIO_ACTUAL)
 
                 recargarComentarios()
-
                 recargarContadorComentarios()
+
+                try {
+                    favoritoRepository.syncPendientes()
+
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
 
             } catch (e: Exception) {
                 _error.value = "Error al cargar los datos: ${e.message}"
@@ -338,18 +344,23 @@ class DetallePostViewModel(
                 nuevoFavorito = Favorito(
                     id_usuario = ID_USUARIO_ACTUAL,
                     id_publicacion = publicacionId,
-                    estado = "ACTIVO"
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
                 )
             } else {
-                if (favoritoActual.estado == "ACTIVO") {
-                    nuevoFavorito = favoritoActual.copy(estado = "INACTIVO")
-                } else {
-                    nuevoFavorito = favoritoActual.copy(estado = "ACTIVO")
-                }
+                val nuevoEstado = if (favoritoActual.estado == "ACTIVO") "INACTIVO" else "ACTIVO"
+                nuevoFavorito = favoritoActual.copy(
+                    estado = nuevoEstado,
+                    sincronizado = false,
+                    estado_local = "ACTUALIZADO"
+                )
             }
 
-            favoritoRepository.upsertFavorito(nuevoFavorito)
             _isFavorito.value = (nuevoFavorito.estado == "ACTIVO")
+
+            favoritoRepository.upsertFavorito(nuevoFavorito)
+
         }
     }
 

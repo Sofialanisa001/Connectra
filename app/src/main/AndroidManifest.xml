@@ -13,9 +13,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Agregar esta linea en application (el de abajo) si no permite http -->
+    <!-- android:networkSecurityConfig="@xml/network_security_config" -->
 
     <application
-        android:networkSecurityConfig="@xml/network_security_config"
         android:name=".ConnectraApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"

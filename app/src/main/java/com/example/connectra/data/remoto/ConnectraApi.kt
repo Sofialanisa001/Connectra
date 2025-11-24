@@ -151,6 +151,17 @@ data class RespuestaVotosUsuario(
     val votos: List<VotoUsuarioRemoto>
 )
 
+data class FavoritoDto(
+    val id_usuario: Int,
+    val id_publicacion: Int,
+    val estado: String
+)
+
+data class RespuestaSyncFav(
+    val exito: Boolean,
+    val mensaje: String?
+)
+
 interface ConnectraApi {
     // ruta para la api
     /*@POST("Connectra/crear_publicacion.php")
@@ -196,5 +207,8 @@ interface ConnectraApi {
     suspend fun obtenerVotosUsuario(
         @Query("id_usuario") userId: Int
     ): Response<RespuestaVotosUsuario>
+  
+    @POST("Connectra/sincronizar_favoritos.php")
+    suspend fun sincronizarFavoritos(@Body favoritos: List<FavoritoDto>): Response<RespuestaSyncFav>
 
 }

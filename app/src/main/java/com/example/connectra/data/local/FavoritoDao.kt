@@ -15,17 +15,21 @@ interface FavoritoDao {
 
     // Obtener fav
     @Query("""
-        SELECT 
-            id_favorito, id_usuario, id_publicacion, estado
+        SELECT *
         FROM favoritos 
         WHERE id_publicacion = :publicacionId AND id_usuario = :usuarioId 
         LIMIT 1
     """)
     suspend fun getFavorito(publicacionId: Int, usuarioId: Int): Favorito?
 
-    // Eliminar fav
+    // Eliminar fav (verificar si existe y está activo)
     @Query("SELECT EXISTS(SELECT 1 FROM favoritos WHERE id_publicacion = :publicacionId AND id_usuario = :usuarioId AND estado = 'ACTIVO' LIMIT 1)")
     suspend fun isFavorito(publicacionId: Int, usuarioId: Int): Boolean
 
+    // Sincronizacion
+    @Query("SELECT * FROM favoritos WHERE sincronizado = 0")
+    suspend fun getFavoritosPendientes(): List<Favorito>
 
+    @Query("UPDATE favoritos SET sincronizado = 1 WHERE id_favorito = :id")
+    suspend fun marcarComoSincronizado(id: Int)
 }

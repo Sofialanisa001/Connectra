@@ -31,9 +31,20 @@ class BusquedaFavoritosViewModel(
     private val _error = MutableLiveData<String?>()
     val error: LiveData<String?> = _error
 
-    /**
-     * Esta es la función principal que el Fragment llamará para obtener los datos filtrados.
-     */
+    init {
+        viewModelScope.launch {
+            try {
+                favoritoRepository.syncPendientes()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                buscarPublicacionesFavoritas(
+                    query = "", aliasQuery = "", orderBy = "fecha", sortOrder = "DESC"
+                )
+            }
+        }
+    }
+
     fun buscarPublicacionesFavoritas(
         query: String,
         aliasQuery: String,
@@ -132,20 +143,32 @@ class BusquedaFavoritosViewModel(
     fun togglePostFavorito(publicacionId: Int) {
         viewModelScope.launch {
             val favoritoActual = favoritoRepository.getFavorito(publicacionId, loggedInUserId)
+
             val nuevoFavorito: Favorito = if (favoritoActual == null) {
-                Favorito(id_usuario = loggedInUserId, id_publicacion = publicacionId, estado = "ACTIVO")
+                Favorito(
+                    id_usuario = loggedInUserId,
+                    id_publicacion = publicacionId,
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
+                )
             } else {
-                if (favoritoActual.estado == "ACTIVO") {
-                    favoritoActual.copy(estado = "INACTIVO")
-                } else {
-                    favoritoActual.copy(estado = "ACTIVO")
-                }
+                val nuevoEstado = if (favoritoActual.estado == "ACTIVO") "INACTIVO" else "ACTIVO"
+                favoritoActual.copy(
+                    estado = nuevoEstado,
+                    sincronizado = false,
+                    estado_local = "ACTUALIZADO"
+                )
             }
+
             favoritoRepository.upsertFavorito(nuevoFavorito)
+
             val listaActualizada = _publicaciones.value?.filter {
                 it.publicacion.id_publicacion != publicacionId || nuevoFavorito.estado == "ACTIVO"
             }
             _publicaciones.value = listaActualizada ?: emptyList()
+
+            try { favoritoRepository.syncPendientes() } catch (e: Exception) { e.printStackTrace() }
         }
     }
 

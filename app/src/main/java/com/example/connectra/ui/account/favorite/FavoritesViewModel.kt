@@ -36,13 +36,25 @@ class FavoritesViewModel(
     private var currentSortOrder = "DESC"
 
     init {
-        cargarPublicaciones(
-            showLoading = true,
-            query = "",
-            aliasQuery = "",
-            orderBy = "fecha",
-            sortOrder = "DESC"
-        )
+        iniciarCargaYSincronizacion()
+    }
+
+    private fun iniciarCargaYSincronizacion() {
+        viewModelScope.launch {
+            try {
+                favoritoRepository.syncPendientes()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                cargarPublicaciones(
+                    showLoading = true,
+                    query = "",
+                    aliasQuery = "",
+                    orderBy = "fecha",
+                    sortOrder = "DESC"
+                )
+            }
+        }
     }
 
     fun cargarPublicaciones(
@@ -88,13 +100,10 @@ class FavoritesViewModel(
     fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
 
-            // obtener voto actual en BD local
             val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
 
             val nuevoVoto: Voto = when {
 
-
-                //  NO EXISTE voto previo → crear uno
                 votoActual == null -> Voto(
                     id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
@@ -106,15 +115,12 @@ class FavoritesViewModel(
                     estado_local = "CREADO"
                 )
 
-                //  B) Existe y es el mismo tipo (LIKE→LIKE o DISLIKE→DISLIKE)
-                //     → el usuario está quitando su voto
                 votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" -> votoActual.copy(
                     estado = "INACTIVO",
                     sincronizado = false,
                     estado_local = "ACTUALIZADO"
                 )
 
-                //  C) Existe pero el usuario cambia LIKE ↔ DISLIKE
                 else -> votoActual.copy(
                     tipo = tipoVoto,
                     estado = "ACTIVO",
@@ -123,28 +129,38 @@ class FavoritesViewModel(
                 )
             }
 
-            // 2. Guardar local (se enviará al servidor luego)
             votoRepository.upsertVoto(nuevoVoto)
 
-            // 3. Actualizar UI sin refrescar todo
             actualizarItemEnLista(publicacionId)
+
         }
     }
+
     fun togglePostFavorito(publicacionId: Int) {
         viewModelScope.launch {
             val favoritoActual = favoritoRepository.getFavorito(publicacionId, loggedInUserId)
+
             val nuevoFavorito: Favorito = if (favoritoActual == null) {
-                Favorito(id_usuario = loggedInUserId, id_publicacion = publicacionId, estado = "ACTIVO")
+                Favorito(
+                    id_usuario = loggedInUserId,
+                    id_publicacion = publicacionId,
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
+                )
             } else {
-                if (favoritoActual.estado == "ACTIVO") {
-                    favoritoActual.copy(estado = "INACTIVO")
-                } else {
-                    favoritoActual.copy(estado = "ACTIVO")
-                }
+                val nuevoEstado = if (favoritoActual.estado == "ACTIVO") "INACTIVO" else "ACTIVO"
+                favoritoActual.copy(
+                    estado = nuevoEstado,
+                    sincronizado = false,
+                    estado_local = "ACTUALIZADO"
+                )
             }
+
             favoritoRepository.upsertFavorito(nuevoFavorito)
 
             refrescarPublicaciones()
+
         }
     }
 
