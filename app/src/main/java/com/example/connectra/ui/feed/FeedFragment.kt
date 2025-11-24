@@ -115,12 +115,13 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
             return
         }
 
+
         // refrescar feed del servidor cuando regrese al fragment
-        /*lifecycleScope.launch(Dispatchers.IO) {
+        lifecycleScope.launch(Dispatchers.IO) {
             try {
-                feedViewModel.refrescarDatosSilenciosamente()
+                feedViewModel.syncFull()
             } catch (_: Exception) {}
-        }*/
+        }
     }
 
 
