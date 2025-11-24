@@ -61,6 +61,44 @@ class DetallePostViewModel(
     private fun cargarDatos() {
         viewModelScope.launch {
             try {
+                // cargar cosas locales primero
+                _publicacion.value = publicacionRepository.getPublicacionPorId(publicacionId)
+
+                recargarContadoresVotos()
+
+                _votoUsuario.value = votoRepository.getVotoPublicacion(publicacionId, ID_USUARIO_ACTUAL)
+                _isFavorito.value = favoritoRepository.isFavorito(publicacionId, ID_USUARIO_ACTUAL)
+
+                // sincronizar comentarios pendientes si hay internet
+                try {
+                    val usuarioLocal = usuarioRepository.findUserById(ID_USUARIO_ACTUAL)
+                    val usuarioRemoto = usuarioRepository.findUserById(usuarioLocal!!.id_usuario)
+                    comentarioRepository.syncPendientes(usuarioRemoto?.id_remoto!!)
+                } catch (e: Exception) {
+                    Log.e("SYNC_COM", "No se pudo sincronizar offline → online")
+                }
+
+                // descargar del server
+                try {
+                    comentarioRepository.descargarComentariosDesdeServer(publicacionId)
+                } catch (e: Exception) {
+                    Log.e("SYNC_COM", "No se pudo obtener comentarios online")
+                }
+
+                // recargar ui
+                recargarComentarios()
+                recargarContadorComentarios()
+
+            } catch (e: Exception) {
+                _error.value = "Error al cargar los datos: ${e.message}"
+            }
+        }
+    }
+
+
+    /*private fun cargarDatos() {
+        viewModelScope.launch {
+            try {
                 _publicacion.value = publicacionRepository.getPublicacionPorId(publicacionId)
 
                 recargarContadoresVotos()
@@ -82,7 +120,7 @@ class DetallePostViewModel(
                 _error.value = "Error al cargar los datos: ${e.message}"
             }
         }
-    }
+    }*/
 
     private suspend fun recargarComentarios() {
         val comentariosRaiz = comentarioRepository.getComentariosRaiz(publicacionId)
