@@ -214,12 +214,13 @@ class DetallePostViewModel(
     }
 
     private suspend fun ComentarioConUsuario.cargarDatosVotos() {
+        //this.likeCount = votoRepository.getLikesComentario(this.comentario.id_comentario)
         this.likeCount = votoRepository.getLikesComentario(this.comentario.id_comentario)
         this.dislikeCount = votoRepository.getDislikesComentario(this.comentario.id_comentario)
         this.userVote = votoRepository.getVotoComentario(this.comentario.id_comentario, ID_USUARIO_ACTUAL)
     }
 
-    fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
+    /*fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
         viewModelScope.launch {
 
             val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
@@ -275,8 +276,95 @@ class DetallePostViewModel(
             // SIEMPRE refrescar contadores al final
             recargarContadoresVotos()
         }
-    }
+    }*/
 
+    fun togglePostVoto(publicacionId: Int, tipoVoto: String) {
+        viewModelScope.launch {
+
+            // obtener el voto actual
+            val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+            val nuevoVoto: Voto = when {
+
+                // si no existe el voto se crea
+                votoActual == null -> Voto(
+                    id_usuario = loggedInUserId,
+                    id_publicacion = publicacionId,
+                    id_comentario = null,
+                    target = "PUBLICACION",
+                    tipo = tipoVoto,        // LIKE / DISLIKE
+                    estado = "ACTIVO",
+                    sincronizado = false,
+                    estado_local = "CREADO"
+                )
+
+                // EXISTE y el mismo tipo se hace toggle
+                votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO" ->
+                    votoActual.copy(
+                        estado = "INACTIVO",
+                        sincronizado = false,
+                        estado_local = "ELIMINADO"
+                    )
+
+                // EXISTE pero cambia de tipo
+                else ->
+                    votoActual.copy(
+                        tipo = tipoVoto,
+                        estado = "ACTIVO",
+                        sincronizado = false,
+                        estado_local = "ACTUALIZADO"
+                    )
+            }
+
+
+            //  ACTUALIZAR CONTADORES LOCALMENTE
+            if (votoActual == null) {
+                // Primer voto
+                if (tipoVoto == "LIKE") publicacionRepository.incrementarLike(publicacionId)
+                else publicacionRepository.incrementarDislike(publicacionId)
+
+            } else if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
+                // se elimina
+                if (tipoVoto == "LIKE") publicacionRepository.decrementarLike(publicacionId)
+                else publicacionRepository.decrementarDislike(publicacionId)
+
+            } else {
+                // Cambió de tipo
+                if (tipoVoto == "LIKE") {
+                    publicacionRepository.incrementarLike(publicacionId)
+                    publicacionRepository.decrementarDislike(publicacionId)
+                } else {
+                    publicacionRepository.incrementarDislike(publicacionId)
+                    publicacionRepository.decrementarLike(publicacionId)
+                }
+            }
+            // guardar localmente
+            votoRepository.upsertVoto(nuevoVoto)
+
+            // actualizar UI
+            recargarContadoresVotos()
+
+            // mandar al server
+            val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
+            Log.d("Connectra", "Voto enviado al servidor: $enviado")
+            Log.d("Connectra", "Voto enviado al servidor: $nuevoVoto")
+
+            if (enviado) {
+                val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
+
+                if (nuevoVoto.estado == "INACTIVO") {
+                    if (votoFinal != null) {
+                        votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
+                        recargarContadoresVotos()
+                    }
+                } else {
+                    votoFinal?.let {
+                        votoRepository.marcarComoSincronizado(it.id_voto)
+                    }
+                }
+            }
+        }
+    }
 
     fun toggleVoto(tipoVoto: String) {
         viewModelScope.launch {
@@ -311,21 +399,48 @@ class DetallePostViewModel(
                     )
             }
 
+            //  ACTUALIZAR CONTADORES LOCALMENTE
+            if (votoActual == null) {
+                // Primer voto
+                if (tipoVoto == "LIKE") publicacionRepository.incrementarLike(publicacionId)
+                else publicacionRepository.incrementarDislike(publicacionId)
+
+            } else if (votoActual.tipo == tipoVoto && votoActual.estado == "ACTIVO") {
+                // se elimina
+                if (tipoVoto == "LIKE") publicacionRepository.decrementarLike(publicacionId)
+                else publicacionRepository.decrementarDislike(publicacionId)
+
+            } else {
+                // Cambió de tipo
+                if (tipoVoto == "LIKE") {
+                    publicacionRepository.incrementarLike(publicacionId)
+                    publicacionRepository.decrementarDislike(publicacionId)
+                } else {
+                    publicacionRepository.incrementarDislike(publicacionId)
+                    publicacionRepository.decrementarLike(publicacionId)
+                }
+            }
+
             // Guardar local
             votoRepository.upsertVoto(nuevoVoto)
+            recargarContadoresVotos()
 
             // Enviar al servidor
             val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
 
             if (enviado) {
+                val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
 
                 if (nuevoVoto.estado == "INACTIVO") {
-                    votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
-                    _votoUsuario.value = null
+                    if (votoFinal != null) {
+                        votoRepository.borrarVotoPublicacion(loggedInUserId, publicacionId)
+                        recargarContadoresVotos()
+
+                    }
                 } else {
-                    val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
-                    votoFinal?.let { votoRepository.marcarComoSincronizado(it.id_voto) }
-                    _votoUsuario.value = votoFinal
+                    votoFinal?.let {
+                        votoRepository.marcarComoSincronizado(it.id_voto)
+                    }
                 }
             }
 
@@ -360,7 +475,7 @@ class DetallePostViewModel(
             _isFavorito.value = (nuevoFavorito.estado == "ACTIVO")
 
             favoritoRepository.upsertFavorito(nuevoFavorito)
-
+            recargarContadoresVotos()
         }
     }
 

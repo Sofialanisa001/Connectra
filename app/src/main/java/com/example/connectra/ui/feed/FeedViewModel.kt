@@ -46,7 +46,7 @@ class FeedViewModel(
         try {
             publicacionRepository.syncPendientes()
             syncVotosPendientes()
-            delay(100)
+            delay(200)
             publicacionRepository.syncFeedConServidor(loggedInUserId)
             votoRepository.syncVotosUsuario(loggedInUserId)
 
@@ -60,12 +60,6 @@ class FeedViewModel(
         }
     }
 
-    suspend fun syncVotosUsuarioa(loggedInUserId: Int) {
-        votoRepository.syncVotosUsuario(loggedInUserId)
-
-    }
-
-
     // Función para obtener los datos
     fun cargarPublicaciones(showLoading: Boolean = true) {
         viewModelScope.launch {
@@ -75,7 +69,8 @@ class FeedViewModel(
 
                 for (pub in lista) {
                     pub.likeCount = pub.publicacion.likes!!
-                    pub.dislikeCount = votoRepository.getDislikesPublicacion(pub.publicacion.id_publicacion)
+                    pub.dislikeCount = pub.publicacion.dislikes!!
+                    //pub.dislikeCount = votoRepository.getDislikesPublicacion(pub.publicacion.id_publicacion)
                     pub.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pub.publicacion.id_publicacion)
                     pub.userVote = votoRepository.getVotoPublicacion(
                         pub.publicacion.id_publicacion,
@@ -125,7 +120,6 @@ class FeedViewModel(
 
             // obtener el voto actual
             val votoActual = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
-
             val nuevoVoto: Voto = when {
 
                 // si no existe el voto se crea
@@ -188,8 +182,6 @@ class FeedViewModel(
 
             // mandar al server
             val enviado = votoRepository.enviarVotoAlServidor(nuevoVoto)
-            Log.d("Connectra", "Voto enviado al servidor: $enviado")
-            Log.d("Connectra", "Voto enviado al servidor: $nuevoVoto")
 
             if (enviado) {
                 val votoFinal = votoRepository.getVotoPublicacion(publicacionId, loggedInUserId)
@@ -242,8 +234,9 @@ class FeedViewModel(
             val pubActualizada = publicacionRepository.getPublicacionPorId(publicacionId) ?: return
 
             pubActualizada.likeCount = pubActualizada.publicacion.likes!!
+            pubActualizada.dislikeCount = pubActualizada.publicacion.dislikes!!
 
-            pubActualizada.dislikeCount = votoRepository.getDislikesPublicacion(pubActualizada.publicacion.id_publicacion)
+            //pubActualizada.dislikeCount = votoRepository.getDislikesPublicacion(pubActualizada.publicacion.id_publicacion)
             pubActualizada.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pubActualizada.publicacion.id_publicacion)
             pubActualizada.userVote = votoRepository.getVotoPublicacion(pubActualizada.publicacion.id_publicacion, loggedInUserId)
             pubActualizada.isFavorito = favoritoRepository.isFavorito(pubActualizada.publicacion.id_publicacion, loggedInUserId)

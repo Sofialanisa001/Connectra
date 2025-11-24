@@ -42,14 +42,14 @@ interface PublicacionDao {
 
     // Posts
     @Transaction
-    @Query("SELECT * FROM publicaciones ORDER BY fecha_creacion DESC")
+    @Query("SELECT id_publicacion, id_usuario, id_usuario_remoto, titulo, descripcion, estado, fecha_creacion, fecha_modificacion, comentarios, sincronizado, likes, dislikes FROM publicaciones ORDER BY fecha_creacion DESC")
     suspend fun getPublicacionesConDetalles(): List<PublicacionConDetalles>
 
     // Busqueda posts
     @Transaction
     @Query("""
         SELECT 
-            *
+           P. id_publicacion, P.id_usuario, P.id_usuario_remoto, P.titulo, P.descripcion, P.estado, P.fecha_creacion, P.fecha_modificacion, P.comentarios, P.sincronizado, P.likes, P.dislikes
         FROM publicaciones P
         JOIN usuarios U ON P.id_usuario = U.id_usuario
         WHERE P.estado = 'PUBLICADO' AND (
@@ -65,7 +65,7 @@ interface PublicacionDao {
     @Transaction
     @Query("""
         SELECT 
-            *
+            id_publicacion, id_usuario, id_usuario_remoto, titulo, descripcion, estado, fecha_creacion, fecha_modificacion, comentarios, sincronizado, likes, dislikes
         FROM publicaciones 
         WHERE id_publicacion = :publicacionId
     """)
@@ -75,7 +75,7 @@ interface PublicacionDao {
     @Transaction
     @Query("""
         SELECT 
-            *
+            p.id_publicacion, p.id_usuario, p.id_usuario_remoto, p.titulo, p.descripcion, p.estado, p.fecha_creacion, p.fecha_modificacion, p.comentarios, p.sincronizado, p.likes, p.dislikes
         FROM publicaciones AS p
         WHERE id_usuario = :usuarioId AND p.estado = 'PUBLICADO' 
         ORDER BY p.fecha_creacion DESC
@@ -102,7 +102,7 @@ interface PublicacionDao {
     @Transaction
     @Query("""
     SELECT 
-        *
+        P.id_publicacion, P.id_usuario, P.id_usuario_remoto, P.titulo, P.descripcion, P.estado, P.fecha_creacion, P.fecha_modificacion, P.comentarios, P.sincronizado, P.likes, P.dislikes
     FROM publicaciones P
     INNER JOIN favoritos F ON P.id_publicacion = F.id_publicacion
     INNER JOIN usuarios U ON P.id_usuario = U.id_usuario
@@ -154,7 +154,7 @@ interface PublicacionDao {
     @Transaction
     @Query("""
         SELECT 
-           *
+           id_publicacion, id_usuario, id_usuario_remoto, titulo, descripcion, estado, fecha_creacion, fecha_modificacion, comentarios, sincronizado, likes, dislikes
         FROM publicaciones 
         WHERE id_usuario = :usuarioId AND estado = 'BORRADOR' 
         ORDER BY fecha_creacion DESC
@@ -169,7 +169,7 @@ interface PublicacionDao {
     @Query("SELECT id_imagen FROM imagenes WHERE id_publicacion = :publicacionId AND estado = 'ACTIVO'") // <-- NUEVO
     suspend fun getImagenIdsPorPublicacion(publicacionId: Int): List<Int>
 
-    @Query("SELECT * FROM imagenes WHERE id_imagen = :id LIMIT 1")
+    @Query("SELECT id_imagen, id_publicacion, imagen, descripcion, estado, fecha_creacion, fecha_modificacion FROM imagenes WHERE id_imagen = :id LIMIT 1")
     suspend fun getImagenById(id: Int): Imagen?
 
     // Actualiza estado de imagenes por ids
@@ -194,7 +194,7 @@ interface PublicacionDao {
         fechaModificacion: String
     )
 
-    @Query("SELECT * FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'\n")
+    @Query("SELECT id_publicacion, id_usuario, id_usuario_remoto, titulo, descripcion, estado, fecha_creacion, fecha_modificacion, comentarios, sincronizado, likes, dislikes FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'\n")
     suspend fun getPendientes(): List<Publicacion>
 
     // Simular que se subiò al servidor
@@ -214,7 +214,7 @@ interface PublicacionDao {
     }
 
     // Obtener lo que falta para subir al servidor
-    @Query("SELECT * FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'")
+    @Query("SELECT id_publicacion, id_usuario, id_usuario_remoto, titulo, descripcion, estado, fecha_creacion, fecha_modificacion, comentarios, sincronizado, likes, dislikes FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'")
     suspend fun obtenerPendientesDeSubir(): List<Publicacion>
 
 

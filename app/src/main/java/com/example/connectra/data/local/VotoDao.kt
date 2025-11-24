@@ -86,7 +86,7 @@ interface VotoDao {
     suspend fun getDislikeCountComentario(comentarioId: Int): Int
 
     // Obtener votos que NO están sincronizados
-    @Query("SELECT * FROM votos WHERE sincronizado = 0")
+    @Query("SELECT id_voto, id_usuario, id_publicacion, id_comentario, target, tipo, estado, sincronizado, estado_local FROM votos WHERE sincronizado = 0")
     suspend fun getVotosPendientes(): List<Voto>
 
     // Marcar voto sincronizado

@@ -9,7 +9,6 @@ import androidx.room.Transaction
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.example.connectra.data.remoto.PublicacionDto
 import com.example.connectra.data.remoto.RetrofitClient
 import android.util.Log
 import com.example.connectra.data.local.UsuarioDao
