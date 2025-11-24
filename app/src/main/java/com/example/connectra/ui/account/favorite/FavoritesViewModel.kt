@@ -38,10 +38,10 @@ class FavoritesViewModel(
     private var currentSortOrder = "DESC"
 
     init {
-        iniciarCargaYSincronizacion()
+        sincronizarYRecargar()
     }
 
-    private fun iniciarCargaYSincronizacion() {
+    private fun sincronizarYRecargar() {
         viewModelScope.launch {
             try {
                 favoritoRepository.syncPendientes()
@@ -57,6 +57,10 @@ class FavoritesViewModel(
                 )
             }
         }
+    }
+
+    fun refrescarPublicaciones() {
+        sincronizarYRecargar()
     }
 
     fun cargarPublicaciones(
@@ -132,22 +136,19 @@ class FavoritesViewModel(
             }
 
             votoRepository.upsertVoto(nuevoVoto)
-
             actualizarItemEnLista(publicacionId)
-
         }
     }
 
     fun togglePostFavorito(publicacionId: Int) {
         viewModelScope.launch {
             val usuario = usuarioRepository.findUserById(loggedInUserId)
-            val idUsuarioParaFav = usuario?.id_remoto ?: loggedInUserId
 
             val favoritoActual = favoritoRepository.getFavorito(publicacionId, loggedInUserId)
 
             val nuevoFavorito: Favorito = if (favoritoActual == null) {
                 Favorito(
-                    id_usuario = loggedInUserId, // Guardamos ID Local en Room
+                    id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
                     estado = "ACTIVO",
                     sincronizado = false,
@@ -183,9 +184,5 @@ class FavoritesViewModel(
             listaActual[index] = pubActualizada
             _publicaciones.value = listaActual
         }
-    }
-
-    fun refrescarPublicaciones() {
-        cargarPublicaciones(showLoading = false)
     }
 }

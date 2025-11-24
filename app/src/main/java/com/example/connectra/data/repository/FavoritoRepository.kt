@@ -61,6 +61,33 @@ class FavoritoRepository(
         }
     }
 
+    suspend fun descargarFavoritosDelServidor(idUsuarioRemoto: Int) {
+        try {
+            val response = RetrofitClient.api.obtenerFavoritosUsuario(idUsuarioRemoto)
+
+            if (response.isSuccessful && response.body()?.exito == true) {
+                val listaFavoritos = response.body()!!.datos
+
+                val usuarioLocal = usuarioDao.findByIdRemoto(idUsuarioRemoto) ?: return
+                val idLocal = usuarioLocal.id_usuario
+
+                listaFavoritos.forEach { dto ->
+                    val fav = Favorito(
+                        id_usuario = idLocal,
+                        id_publicacion = dto.id_publicacion,
+                        estado = "ACTIVO",
+                        sincronizado = true,
+                        estado_local = "CREADO"
+                    )
+                    favoritoDao.upsertFavorito(fav)
+                }
+                Log.d("FAV_SYNC", "Descargados ${listaFavoritos.size} favoritos del servidor.")
+            }
+        } catch (e: Exception) {
+            Log.e("FAV_SYNC", "Error al descargar favoritos: ${e.message}")
+        }
+    }
+
     suspend fun getFavorito(publicacionId: Int, usuarioId: Int): Favorito? {
         return favoritoDao.getFavorito(publicacionId, usuarioId)
     }

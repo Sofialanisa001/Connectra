@@ -371,12 +371,10 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
 
         for (pub in pendientes) {
 
-            // solo sincronizar publicaciones que ya están marcadas como PUBLICADO
             if (pub.estado != "PUBLICADO") {
                 continue
             }
 
-            // subir publicación
             val idRemoto = crearPublicacionEnServidor(pub)
 
             if (idRemoto == null) {
@@ -385,7 +383,6 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
 
             Log.d("SYNC", "aaaa")
 
-            // obtener imágenes locales
             val imagenes = publicacionDao.getImagenIdsPorPublicacion(pub.id_publicacion)
                 .map { idImg -> publicacionDao.getImagenById(idImg) }
                 .filterNotNull()
@@ -402,7 +399,6 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                 nuevoIdRemoto = idRemoto
             )
 
-            // marcar como sincronizado con el nuevo id
             publicacionDao.marcarComoSincronizado(idRemoto)
 
 
@@ -410,5 +406,8 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
         }
     }
 
+    suspend fun getUsuarioPorId(idLocal: Int): Usuario? {
+        return usuarioDao.findUsuarioById(idLocal)
+    }
 
 }

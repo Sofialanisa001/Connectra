@@ -71,18 +71,34 @@ class FeedViewModel(
         try {
             publicacionRepository.syncPendientes()
             syncVotosPendientes()
+
+            try {
+                favoritoRepository.syncPendientes()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
             delay(100)
+
             publicacionRepository.syncFeedConServidor(loggedInUserId)
             votoRepository.syncVotosUsuario(loggedInUserId)
+
+            try {
+                val usuario = publicacionRepository.getUsuarioPorId(loggedInUserId)
+                val idRemoto = usuario?.id_remoto ?: loggedInUserId
+                if (idRemoto != -1) {
+                    favoritoRepository.descargarFavoritosDelServidor(idRemoto)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
             cargarPublicaciones(showLoading = false)
 
         } catch (e: CancellationException) {
-            // Cancelación normal de coroutine -- no mostrar error
             throw e
-
         } catch (e: Exception) {
             _error.postValue("Error al sincronizar: ${e.message}")
-
         } finally {
             sincronizando.set(false)
         }
