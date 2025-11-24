@@ -43,60 +43,58 @@ class EditPostViewModel(
             try {
                 _publicacion.value = publicacionRepository.getPublicacionPorId(publicacionId)
             } catch (e: Exception) {
+                e.printStackTrace()
             }
         }
     }
 
 
     fun actualizarPublicacion(
-        titulo: String,
-        descripcion: String?,
-        estado: String, // "PUBLICADO" o "BORRADOR"
-        listaFotoItems: List<FotoItem>
+        titulo: String, descripcion: String?, estado: String, listaFotoItems: List<FotoItem>
     ) {
         viewModelScope.launch {
             try {
-                val publicacionActual = _publicacion.value?.publicacion
-                if (publicacionActual == null) {
-                    _updateStatus.postValue(PostUpdateResult.Error("No se pudo cargar la publicación original."))
-                    return@launch
-                }
-
+                val publicacionActual = _publicacion.value?.publicacion ?: return@launch
                 val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
 
-                val (publicacionActualizada, imagenesParaRepo) = withContext(Dispatchers.IO) {
-
-                    val pubActualizada = publicacionActual.copy(
+                val (pubActualizada, imagenesParaRepo) = withContext(Dispatchers.IO) {
+                    val pub = publicacionActual.copy(
                         titulo = titulo,
                         descripcion = descripcion,
                         estado = estado,
-                        fecha_modificacion = timestamp
+                        fecha_modificacion = timestamp,
+                        sincronizado = false
                     )
 
-                    val imagenesDeUI = listaFotoItems.map { fotoItem ->
-                        val outputStream = ByteArrayOutputStream()
-                        fotoItem.bitmap.compress(Bitmap.CompressFormat.PNG, 90, outputStream)
-
+                    // Procesar imágenes (Bitmaps a Bytes)
+                    val imgs = listaFotoItems.map { item ->
+                        val stream = ByteArrayOutputStream()
+                        item.bitmap.compress(Bitmap.CompressFormat.JPEG, 80, stream)
                         Imagen(
-                            id_imagen = fotoItem.id_imagen,
+                            id_imagen = item.id_imagen,
                             id_publicacion = publicacionId,
-                            imagen = outputStream.toByteArray(),
-                            descripcion = fotoItem.descripcion,
+                            imagen = stream.toByteArray(),
+                            descripcion = item.descripcion,
                             estado = "ACTIVO",
-                            fecha_creacion = fotoItem.fecha_creacion,
+                            fecha_creacion = item.fecha_creacion ?: timestamp,
                             fecha_modificacion = timestamp
                         )
                     }
-
-                    Pair(pubActualizada, imagenesDeUI)
+                    Pair(pub, imgs)
                 }
 
-                publicacionRepository.actualizarPublicacion(publicacionActualizada, imagenesParaRepo)
+                // Guardar en Room
+                publicacionRepository.actualizarPublicacion(pubActualizada, imagenesParaRepo)
 
                 _updateStatus.postValue(PostUpdateResult.Success)
 
+                // Sincronizar en segundo plano
+                if (estado == "PUBLICADO") {
+                    try { publicacionRepository.syncPendientes() } catch (e: Exception) { e.printStackTrace() }
+                }
+
             } catch (e: Exception) {
-                _updateStatus.postValue(PostUpdateResult.Error(e.message ?: "Error al actualizar"))
+                _updateStatus.postValue(PostUpdateResult.Error(e.message ?: "Error"))
             }
         }
     }

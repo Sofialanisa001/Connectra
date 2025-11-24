@@ -172,6 +172,15 @@ data class IdPublicacionDto(
     val id_publicacion: Int
 )
 
+data class ActualizarPublicacionDto(
+    val id_publicacion: Int,
+    val id_usuario: Int,
+    val titulo: String,
+    val descripcion: String,
+    val estado: String,
+    val fecha_modificacion: String
+)
+
 interface ConnectraApi {
     // ruta para la api
     /*@POST("Connectra/crear_publicacion.php")
@@ -225,4 +234,10 @@ interface ConnectraApi {
     suspend fun obtenerFavoritosUsuario(
         @Query("id_usuario") idUsuario: Int
     ): Response<RespuestaObtenerFavoritos>
+
+    @POST("Connectra/actualizar_publicacion.php")
+    suspend fun actualizarPublicacion(@Body dto: ActualizarPublicacionDto): Response<RespuestaGenerica>
+
+    @POST("Connectra/eliminar_imagenes.php")
+    suspend fun eliminarImagenesPublicacion(@Body dto: IdPublicacionDto): Response<RespuestaGenerica>
 }

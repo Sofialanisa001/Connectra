@@ -17,6 +17,8 @@ import com.example.connectra.data.remoto.CrearImagenDto
 import com.example.connectra.data.remoto.CrearPublicacionDto
 import com.example.connectra.data.model.Usuario
 import android.util.Base64
+import com.example.connectra.data.remoto.ActualizarPublicacionDto
+import com.example.connectra.data.remoto.IdPublicacionDto
 
 class PublicacionRepository(private val publicacionDao: PublicacionDao, private val context: Context, private val usuarioDao: UsuarioDao) {
 
@@ -65,6 +67,39 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
         } catch (e: Exception) {
             Log.e("API_PUB", "Error al subir publicación: ${e.message}")
             null
+        }
+    }
+
+    suspend fun actualizarPublicacionEnServidor(pub: Publicacion): Boolean {
+        return try {
+            val dto = ActualizarPublicacionDto(
+                id_publicacion = pub.id_publicacion,
+                id_usuario = pub.id_usuario_remoto ?: pub.id_usuario,
+                titulo = pub.titulo,
+                descripcion = pub.descripcion ?: "",
+                estado = pub.estado,
+                fecha_modificacion = pub.fecha_modificacion ?: ""
+            )
+
+            val response = RetrofitClient.api.actualizarPublicacion(dto)
+
+            if (!response.isSuccessful || response.body()?.exito != true) {
+                return false
+            }
+
+            RetrofitClient.api.eliminarImagenesPublicacion(IdPublicacionDto(pub.id_publicacion))
+
+            val imagenesLocales = publicacionDao.getImagenIdsPorPublicacion(pub.id_publicacion)
+                .mapNotNull { publicacionDao.getImagenById(it) }
+
+            for (img in imagenesLocales) {
+                crearImagenEnServidor(pub.id_publicacion, img)
+            }
+
+            true // Éxito
+        } catch (e: Exception) {
+            Log.e("API_PUB", "Error al actualizar en servidor: ${e.message}")
+            false
         }
     }
 
@@ -370,39 +405,39 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
         }
 
         for (pub in pendientes) {
-
             if (pub.estado != "PUBLICADO") {
                 continue
             }
 
-            val idRemoto = crearPublicacionEnServidor(pub)
+            Log.d("SYNC", "Procesando publicación local ID: ${pub.id_publicacion}")
 
-            if (idRemoto == null) {
-                continue
+            val actualizado = actualizarPublicacionEnServidor(pub)
+
+            if (actualizado) {
+                publicacionDao.marcarComoSincronizado(pub.id_publicacion)
+                Log.d("SYNC", "Publicación ${pub.id_publicacion} ACTUALIZADA en servidor.")
+
+            } else {
+                val idRemoto = crearPublicacionEnServidor(pub)
+
+                if (idRemoto != null) {
+
+                    val imagenes = publicacionDao.getImagenIdsPorPublicacion(pub.id_publicacion)
+                        .mapNotNull { publicacionDao.getImagenById(it) }
+
+                    for (img in imagenes) {
+                        crearImagenEnServidor(idRemoto, img)
+                    }
+
+                    publicacionDao.reemplazarIdLocalConRemotoYActualizarImagenes(
+                        idLocal = pub.id_publicacion,
+                        nuevoIdRemoto = idRemoto
+                    )
+
+                    publicacionDao.marcarComoSincronizado(idRemoto)
+                    Log.d("SYNC", "Publicación ${pub.id_publicacion} CREADA en servidor (ID $idRemoto).")
+                }
             }
-
-            Log.d("SYNC", "aaaa")
-
-            val imagenes = publicacionDao.getImagenIdsPorPublicacion(pub.id_publicacion)
-                .map { idImg -> publicacionDao.getImagenById(idImg) }
-                .filterNotNull()
-
-            Log.d("SYNC", "Publicación ${pub.id_publicacion} tiene ${imagenes.size} imágenes")
-
-            // sbir imágenes al servidor
-            for (img in imagenes) {
-                crearImagenEnServidor(idRemoto, img)
-            }
-
-            publicacionDao.reemplazarIdLocalConRemotoYActualizarImagenes(
-                idLocal = pub.id_publicacion,
-                nuevoIdRemoto = idRemoto
-            )
-
-            publicacionDao.marcarComoSincronizado(idRemoto)
-
-
-            Log.d("SYNC", "Publicación ${pub.id_publicacion} sincronizada → remoto $idRemoto")
         }
     }
 
