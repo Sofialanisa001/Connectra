@@ -38,6 +38,7 @@ class BusquedaFavoritosFragment : Fragment(R.layout.fragment_busqueda_favoritos)
             application.votoRepository,
             application.favoritoRepository,
             application.comentarioRepository,
+            application.userRepository,
             loggedInUserId
         )
     }

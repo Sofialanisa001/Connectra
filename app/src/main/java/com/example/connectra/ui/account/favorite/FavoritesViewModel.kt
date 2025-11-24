@@ -10,6 +10,7 @@ import com.example.connectra.data.model.Voto
 import com.example.connectra.data.repository.ComentarioRepository
 import com.example.connectra.data.repository.FavoritoRepository
 import com.example.connectra.data.repository.PublicacionRepository
+import com.example.connectra.data.repository.UsuarioRepository
 import com.example.connectra.data.repository.VotoRepository
 import kotlinx.coroutines.launch
 
@@ -18,6 +19,7 @@ class FavoritesViewModel(
     private val votoRepository: VotoRepository,
     private val favoritoRepository: FavoritoRepository,
     private val comentarioRepository: ComentarioRepository,
+    private val usuarioRepository: UsuarioRepository,
     private val loggedInUserId: Int
 ) : ViewModel() {
 
@@ -36,10 +38,10 @@ class FavoritesViewModel(
     private var currentSortOrder = "DESC"
 
     init {
-        iniciarCargaYSincronizacion()
+        sincronizarYRecargar()
     }
 
-    private fun iniciarCargaYSincronizacion() {
+    private fun sincronizarYRecargar() {
         viewModelScope.launch {
             try {
                 favoritoRepository.syncPendientes()
@@ -55,6 +57,10 @@ class FavoritesViewModel(
                 )
             }
         }
+    }
+
+    fun refrescarPublicaciones() {
+        sincronizarYRecargar()
     }
 
     fun cargarPublicaciones(
@@ -130,14 +136,14 @@ class FavoritesViewModel(
             }
 
             votoRepository.upsertVoto(nuevoVoto)
-
             actualizarItemEnLista(publicacionId)
-
         }
     }
 
     fun togglePostFavorito(publicacionId: Int) {
         viewModelScope.launch {
+            val usuario = usuarioRepository.findUserById(loggedInUserId)
+
             val favoritoActual = favoritoRepository.getFavorito(publicacionId, loggedInUserId)
 
             val nuevoFavorito: Favorito = if (favoritoActual == null) {
@@ -158,9 +164,7 @@ class FavoritesViewModel(
             }
 
             favoritoRepository.upsertFavorito(nuevoFavorito)
-
             refrescarPublicaciones()
-
         }
     }
 
@@ -180,9 +184,5 @@ class FavoritesViewModel(
             listaActual[index] = pubActualizada
             _publicaciones.value = listaActual
         }
-    }
-
-    fun refrescarPublicaciones() {
-        cargarPublicaciones(showLoading = false)
     }
 }

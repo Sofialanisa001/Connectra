@@ -163,6 +163,16 @@ data class RespuestaSyncFav(
     val mensaje: String?
 )
 
+data class RespuestaObtenerFavoritos(
+    val exito: Boolean,
+    val mensaje: String?,
+    val datos: List<IdPublicacionDto>
+)
+
+data class IdPublicacionDto(
+    val id_publicacion: Int
+)
+
 data class ComentarioRemotoDto(
     val id_publicacion: Int,
     val id_usuario: Int,
@@ -251,4 +261,8 @@ interface ConnectraApi {
         @Query("publicacion_id") loggedId: Int
     ): Response<ComentarioRemotoDto>
 
+    @GET("Connectra/obtener_favoritos_usuario.php")
+    suspend fun obtenerFavoritosUsuario(
+        @Query("id_usuario") idUsuario: Int
+    ): Response<RespuestaObtenerFavoritos>
 }

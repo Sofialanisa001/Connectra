@@ -21,7 +21,9 @@ class ConnectraApplication : Application() {
     val publicacionRepository by lazy { PublicacionRepository(database.publicacionDao(), applicationContext, database.userDao()) }
     val comentarioRepository by lazy { ComentarioRepository(database.comentarioDao()) }
     val votoRepository by lazy { VotoRepository(database.votoDao()) }
-    val favoritoRepository by lazy { FavoritoRepository(database.favoritoDao()) }
+    val favoritoRepository by lazy {
+        FavoritoRepository(database.favoritoDao(), database.userDao())
+    }
 
     override fun onCreate() {
         super.onCreate()
