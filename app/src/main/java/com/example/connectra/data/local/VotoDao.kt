@@ -95,5 +95,9 @@ interface VotoDao {
 
     @Query("DELETE FROM votos WHERE id_usuario = :userId AND id_publicacion = :publicacionId")
     suspend fun borrarVotoPublicacion(userId: Int, publicacionId: Int)
+    @Query("DELETE FROM votos WHERE id_usuario = :userId")
+    suspend fun borrarVotosUsuario(userId: Int)
+
+
 
 }

@@ -1,5 +1,6 @@
 package com.example.connectra.data.repository
 
+import android.util.Log
 import com.example.connectra.data.local.VotoDao
 import com.example.connectra.data.model.Voto
 import com.example.connectra.data.remoto.RetrofitClient
@@ -77,4 +78,33 @@ class VotoRepository(private val votoDao: VotoDao) {
     suspend fun marcarComoSincronizado(idVoto: Int) {
         votoDao.marcarVotoSincronizado(idVoto)
     }
+
+    suspend fun syncVotosUsuario(userId: Int) {
+        val response = RetrofitClient.api.obtenerVotosUsuario(userId)
+
+        if (response.isSuccessful && response.body()?.exito == true) {
+            val votos = response.body()!!.votos
+
+            // eliminar votos previos del usuario
+            votoDao.borrarVotosUsuario(userId)
+
+            // guardar sus votos actuales
+            votos.forEach { dto ->
+                votoDao.upsertVoto(
+                    Voto(
+                        id_voto = 0,
+                        id_usuario = userId,
+                        id_publicacion = dto.id_publicacion,
+                        id_comentario = dto.id_comentario,
+                        target = dto.target,
+                        tipo = dto.tipo,
+                        estado = "ACTIVO",
+                        sincronizado = true,
+                        estado_local = "SINCRONIZADO"
+                    )
+                )
+            }
+        }
+    }
+
 }

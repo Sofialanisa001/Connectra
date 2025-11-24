@@ -27,6 +27,7 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
 
     private var _binding: FragmentFeedBinding? = null
     private val binding get() = _binding!!
+    private var user: Int = 0
 
     private lateinit var postAdapter: PostAdapter
 
@@ -35,7 +36,7 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
 
         val sharedPrefs = requireActivity().getSharedPreferences("ConnectraPrefs", Context.MODE_PRIVATE)
         val loggedInUserId = sharedPrefs.getInt("LOGGED_IN_USER_ID", -1)
-
+        user = loggedInUserId
         FeedViewModelFactory(
             application.publicacionRepository,
             application.votoRepository,
@@ -68,29 +69,30 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
 
             delay(150)
 
-            feedViewModel.syncPendientes()
+            /*feedViewModel.syncPendientes()
 
-            feedViewModel.refrescarDatosSilenciosamente()
-
+            feedViewModel.refrescarDatosSilenciosamente()*/
+            feedViewModel.syncFull()
 
             val nuevoPost = arguments?.getBoolean("nuevoPost") == true
-            Log.d("SYNCa", "nuevoPost${nuevoPost}")
 
             if (nuevoPost) {
                 binding.postsRecyclerView.scrollToPosition(0)
-                Log.d("SYNCa", "Scroll to top")
             }
 
-            Log.d("SYNCa", "Scroll to top")
 
         }
 
         // SwipeRefresh
         binding.swipeRefresh.setOnRefreshListener {
             lifecycleScope.launch {
-                feedViewModel.syncVotosPendientes()
+                /*feedViewModel.syncVotosPendientes()
                 feedViewModel.syncPendientes()
-                feedViewModel.refrescarDatosSilenciosamente()
+                feedViewModel.syncVotosUsuarioa(user)
+
+                feedViewModel.refrescarDatosSilenciosamente()*/
+                feedViewModel.syncFull()
+
                 binding.swipeRefresh.isRefreshing = false
             }
         }
