@@ -83,11 +83,14 @@ class FeedViewModel(
 
             delay(100)
 
+
             publicacionRepository.syncFeedConServidor(loggedInUserId)
-            votoRepository.syncVotosUsuario(loggedInUserId)
 
             try {
                 val usuario = publicacionRepository.getUsuarioPorId(loggedInUserId)
+                if(usuario?.id_remoto != null){
+                    votoRepository.syncVotosUsuario(usuario.id_remoto)
+                }
                 val idRemoto = usuario?.id_remoto ?: loggedInUserId
                 if (idRemoto != -1) {
                     favoritoRepository.descargarFavoritosDelServidor(idRemoto)
@@ -106,12 +109,6 @@ class FeedViewModel(
             sincronizando.set(false)
         }
     }
-
-    suspend fun syncVotosUsuarioa(loggedInUserId: Int) {
-        votoRepository.syncVotosUsuario(loggedInUserId)
-
-    }
-
 
     // Función para obtener los datos
     fun cargarPublicaciones(showLoading: Boolean = true) {
@@ -185,6 +182,7 @@ class FeedViewModel(
                 votoActual == null -> Voto(
                     id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
+                    id_usuario_remoto = null,
                     id_comentario = null,
                     target = "PUBLICACION",
                     tipo = tipoVoto,        // LIKE / DISLIKE

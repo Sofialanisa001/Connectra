@@ -74,6 +74,7 @@ class MyPostViewModel(
                 votoActual == null -> Voto(
                     id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
+                    id_usuario_remoto = null,
                     id_comentario = null,
                     target = "PUBLICACION",
                     tipo = tipoVoto,        // LIKE / DISLIKE

@@ -48,6 +48,9 @@ class ComentarioRepository(private val comentarioDao: ComentarioDao, private val
         }
     }
 
+    suspend fun getComentarioPorIdLocal(idLocal: Int): Comentario? {
+        return comentarioDao.getComentarioPorIdLocal(idLocal)
+    }
 
     // Obtiene comentarios padres
     suspend fun getComentariosRaiz(publicacionId: Int): List<ComentarioConUsuario> {

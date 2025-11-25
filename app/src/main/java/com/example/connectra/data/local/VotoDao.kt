@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Upsert
+import com.example.connectra.data.model.Comentario
 import com.example.connectra.data.model.Voto
 
 @Dao
@@ -12,11 +13,18 @@ interface VotoDao {
 
     @Upsert
     suspend fun upsertVoto(voto: Voto)
+    @Query("""
+    DELETE FROM votos
+    WHERE id_usuario = :userId
+      AND id_comentario = :comentarioId
+""")
+    suspend fun borrarVotoComentario(userId: Int, comentarioId: Int)
 
     @Query("""
         SELECT 
             id_voto,
             id_usuario,
+            id_usuario_remoto,
             id_publicacion,
             id_comentario,
             target,
@@ -35,6 +43,7 @@ interface VotoDao {
         SELECT 
             id_voto,
             id_usuario,
+            id_usuario_remoto,
             id_publicacion,
             id_comentario,
             target,
@@ -97,6 +106,7 @@ interface VotoDao {
     suspend fun borrarVotoPublicacion(userId: Int, publicacionId: Int)
     @Query("DELETE FROM votos WHERE id_usuario = :userId")
     suspend fun borrarVotosUsuario(userId: Int)
+
 
 
 

@@ -61,7 +61,8 @@ interface ComentarioDao {
     """)
     fun actualizarPadre(idLocal: Int, idRemoto: Int)
 
-
+    @Query("SELECT * FROM comentarios WHERE id_comentario = :idLocal LIMIT 1")
+    suspend fun getComentarioPorIdLocal(idLocal: Int): Comentario?
     @Query("SELECT * FROM comentarios WHERE id_comentario_remoto = :remoteId LIMIT 1")
     suspend fun getByRemoteId(remoteId: Int): Comentario?
 

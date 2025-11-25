@@ -6,7 +6,7 @@ import com.example.connectra.data.model.Voto
 import com.example.connectra.data.remoto.RetrofitClient
 import com.example.connectra.data.remoto.VotoDto
 
-class VotoRepository(private val votoDao: VotoDao) {
+class VotoRepository(private val votoDao: VotoDao, private val publicacionRepository: PublicacionRepository, private val usuarioRepository: UsuarioRepository, private val comentarioRepository: ComentarioRepository) {
 
     // Insertar / actualizar voto
     suspend fun upsertVoto(voto: Voto) {
@@ -51,24 +51,33 @@ class VotoRepository(private val votoDao: VotoDao) {
     // llamar al server
     suspend fun enviarVotoAlServidor(voto: Voto): Boolean {
         return try {
+            // id usuario remoto el usuario remoto
+            val usuario = usuarioRepository.findUserById(voto.id_usuario)
+            val idUsuarioRemoto = usuario?.id_remoto ?: return false
+
+            // id REMOTO del comentario si aplica
+            val idComentarioRemoto = if (voto.target == "COMENTARIO" && voto.id_comentario != null) {
+                val comentarioLocal = comentarioRepository.getComentarioPorIdLocal(voto.id_comentario)
+                comentarioLocal?.id_comentario_remoto ?: return false
+            } else null
 
             val dto = VotoDto(
-                id_usuario = voto.id_usuario,
+                id_usuario = idUsuarioRemoto,
                 id_publicacion = voto.id_publicacion,
-                id_comentario = voto.id_comentario,
+                id_comentario = idComentarioRemoto,
                 tipo = voto.tipo,
                 target = voto.target,
                 estado = voto.estado
             )
 
             val response = RetrofitClient.api.enviarVoto(dto)
-
             response.isSuccessful && (response.body()?.exito == true)
 
         } catch (e: Exception) {
             false
         }
     }
+
     suspend fun borrarVotoPublicacion(userId: Int, publicacionId: Int) {
         votoDao.borrarVotoPublicacion(userId, publicacionId)
     }
@@ -86,13 +95,12 @@ class VotoRepository(private val votoDao: VotoDao) {
 
             // eliminar votos previos del usuario
             votoDao.borrarVotosUsuario(userId)
-
             // guardar sus votos actuales
             votos.forEach { dto ->
                 votoDao.upsertVoto(
                     Voto(
-                        id_voto = 0,
                         id_usuario = userId,
+                        id_usuario_remoto = dto.id_usuario,
                         id_publicacion = dto.id_publicacion,
                         id_comentario = dto.id_comentario,
                         target = dto.target,
@@ -104,6 +112,11 @@ class VotoRepository(private val votoDao: VotoDao) {
                 )
             }
         }
+    }
+
+
+    suspend fun borrarVotoComentario(userId: Int, comentarioId: Int) {
+        votoDao.borrarVotoComentario(userId, comentarioId)
     }
 
 }

@@ -20,7 +20,7 @@ class ConnectraApplication : Application() {
     val userRepository by lazy { UsuarioRepository(database.userDao()) }
     val publicacionRepository by lazy { PublicacionRepository(database.publicacionDao(), applicationContext, database.userDao()) }
     val comentarioRepository by lazy { ComentarioRepository(database.comentarioDao(), database.userDao()) }
-    val votoRepository by lazy { VotoRepository(database.votoDao()) }
+    val votoRepository by lazy { VotoRepository(database.votoDao(), publicacionRepository, userRepository, comentarioRepository) }
     val favoritoRepository by lazy {
         FavoritoRepository(database.favoritoDao(), database.userDao())
     }

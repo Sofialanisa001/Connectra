@@ -141,6 +141,7 @@ data class VotoDto(
 
 data class VotoUsuarioRemoto(
     val id_publicacion: Int?,
+    val id_usuario: Int,
     val id_comentario: Int?,
     val tipo: String,
     val estado: String,
