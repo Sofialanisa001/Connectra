@@ -286,4 +286,7 @@ interface ConnectraApi {
 
     @POST("Connectra/eliminar_imagenes.php")
     suspend fun eliminarImagenesPublicacion(@Body dto: IdPublicacionDto): Response<RespuestaGenerica>
+
+    @POST("Connectra/baja_publicacion.php")
+    suspend fun darBajaPublicacion(@Body dto: IdPublicacionDto): Response<RespuestaGenerica>
 }

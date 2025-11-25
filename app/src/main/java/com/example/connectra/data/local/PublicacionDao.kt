@@ -43,7 +43,7 @@ interface PublicacionDao {
 
     // Posts
     @Transaction
-    @Query("SELECT * FROM publicaciones ORDER BY fecha_creacion DESC")
+    @Query("SELECT * FROM publicaciones WHERE estado = 'PUBLICADO' ORDER BY fecha_creacion DESC")
     suspend fun getPublicacionesConDetalles(): List<PublicacionConDetalles>
 
     // Busqueda posts
@@ -84,12 +84,12 @@ interface PublicacionDao {
     suspend fun getPublicacionesPorUsuario(usuarioId: Int): List<PublicacionConDetalles>
 
     // Eliminar publicacion
-    @Query("""
-        UPDATE publicaciones 
-        SET estado = :nuevoEstado, fecha_modificacion = :timestamp 
-        WHERE id_publicacion = :publicacionId
-    """)
-    suspend fun actualizarEstadoPublicacion(publicacionId: Int, nuevoEstado: String, timestamp: String)
+//    @Query("""
+//        UPDATE publicaciones
+//        SET estado = :nuevoEstado, fecha_modificacion = :timestamp
+//        WHERE id_publicacion = :publicacionId
+//    """)
+//    suspend fun actualizarEstadoPublicacion(publicacionId: Int, nuevoEstado: String, timestamp: String)
 
     // Eliminar fotos de una publicacion
     @Query("""
@@ -215,7 +215,10 @@ interface PublicacionDao {
     }
 
     // Obtener lo que falta para subir al servidor
-    @Query("SELECT * FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'")
+//    @Query("SELECT * FROM publicaciones WHERE sincronizado = 0 AND estado = 'PUBLICADO'")
+//    suspend fun obtenerPendientesDeSubir(): List<Publicacion>
+
+    @Query("SELECT * FROM publicaciones WHERE sincronizado = 0")
     suspend fun obtenerPendientesDeSubir(): List<Publicacion>
 
 
@@ -265,6 +268,15 @@ interface PublicacionDao {
     @Query("UPDATE publicaciones SET dislikes = dislikes - 1 WHERE id_publicacion = :publicacionId AND dislikes > 0")
     suspend fun decrementarDislike(publicacionId: Int)
 
+    @Query("UPDATE publicaciones SET sincronizado = 0 WHERE id_publicacion = :id") suspend fun marcarComoPendienteDeSync(id: Int)
 
+    @Query("""
+        UPDATE publicaciones 
+        SET estado = :nuevoEstado, fecha_modificacion = :timestamp, sincronizado = 0 
+        WHERE id_publicacion = :publicacionId
+    """)
+    suspend fun actualizarEstadoPublicacion(publicacionId: Int, nuevoEstado: String, timestamp: String)
 
+    @Query("SELECT * FROM publicaciones WHERE id_publicacion = :id LIMIT 1")
+    suspend fun getPublicacionLocal(id: Int): Publicacion?
 }

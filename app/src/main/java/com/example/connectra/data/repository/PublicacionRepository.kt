@@ -16,6 +16,7 @@ import com.example.connectra.data.local.UsuarioDao
 import com.example.connectra.data.remoto.CrearImagenDto
 import com.example.connectra.data.remoto.CrearPublicacionDto
 import com.example.connectra.data.model.Usuario
+import com.example.connectra.data.remoto.PublicacionRemotaDto
 import android.util.Base64
 import com.example.connectra.data.remoto.ActualizarPublicacionDto
 import com.example.connectra.data.remoto.IdPublicacionDto
@@ -61,6 +62,7 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
 
     suspend fun actualizarPublicacionEnServidor(pub: Publicacion): Boolean {
         return try {
+            // 1. Actualizar Texto
             val dto = ActualizarPublicacionDto(
                 id_publicacion = pub.id_publicacion,
                 id_usuario = pub.id_usuario_remoto ?: pub.id_usuario,
@@ -72,10 +74,12 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
 
             val response = RetrofitClient.api.actualizarPublicacion(dto)
 
+            // Si falla (ej. no existe en server), retornamos false para intentar CREARLA
             if (!response.isSuccessful || response.body()?.exito != true) {
                 return false
             }
 
+            // 2. Actualizar Imágenes (Borrar viejas en server -> Subir actuales del celular)
             RetrofitClient.api.eliminarImagenesPublicacion(IdPublicacionDto(pub.id_publicacion))
 
             val imagenesLocales = publicacionDao.getImagenIdsPorPublicacion(pub.id_publicacion)
@@ -85,7 +89,7 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                 crearImagenEnServidor(pub.id_publicacion, img)
             }
 
-            true // Éxito
+            true // Todo éxito
         } catch (e: Exception) {
             Log.e("API_PUB", "Error al actualizar en servidor: ${e.message}")
             false
@@ -177,11 +181,14 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
     suspend fun eliminarPublicacionLogicamente(publicacionId: Int) {
         val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
 
-        // Marca la publicación como ELIMINADO
         publicacionDao.actualizarEstadoPublicacion(publicacionId, "ELIMINADO", timestamp)
-
-        // Marca todas sus imágenes como ELIMINADO
         publicacionDao.actualizarEstadoImagenes(publicacionId, "ELIMINADO", timestamp)
+
+        try {
+            syncPendientes()
+        } catch (e: Exception) {
+            Log.e("SYNC", "No se pudo borrar en servidor (Offline): ${e.message}")
+        }
     }
 
     suspend fun syncFeedConServidor(id_logueado: Int) {
@@ -195,21 +202,19 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
 
             val publicacionesServidor = response.body()!!.datos
 
-            // crear y actualizar usuarios
+            // 1. Gestión de Usuarios Remotos (ESTO SE QUEDA IGUAL)
             for (pubDto in publicacionesServidor) {
-
                 val avatarBytes = if (!pubDto.avatar_usuario.isNullOrEmpty()) {
-                    Base64.decode(pubDto.avatar_usuario, Base64.DEFAULT)
+                    android.util.Base64.decode(pubDto.avatar_usuario, android.util.Base64.DEFAULT)
                 } else ByteArray(0)
 
                 val existente = usuarioDao.findByIdRemoto(pubDto.id_usuario)
 
                 if (existente == null) {
-                    // Crear usuario remoto localmente
                     val nuevo = Usuario(
                         id_usuario = 0,
                         id_remoto = pubDto.id_usuario,
-                        correo = "remote_${pubDto.id_usuario}@placeholder",  // Asegura UNIQUE
+                        correo = "remote_${pubDto.id_usuario}@placeholder",
                         contrasena = "",
                         nombre = "(remoto)",
                         apellido_paterno = "",
@@ -218,41 +223,51 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                         telefono = null,
                         direccion = null,
                         avatar = avatarBytes,
-
                         sincronizado = true
                     )
                     usuarioDao.insertUsuario(nuevo)
-
                 } else {
-                    // Actualizar datos
                     usuarioDao.updateUsuario(
-                        existente.copy(
-                            alias = pubDto.alias,
-                            avatar = avatarBytes,
-                            sincronizado = true
-                        )
+                        existente.copy(alias = pubDto.alias, avatar = avatarBytes, sincronizado = true)
                     )
                 }
             }
 
-            // lista de ids
+            // 2. Limpieza de Publicaciones que YA NO existen en el servidor
             val idsRemotosServidor = publicacionesServidor.map { it.id_publicacion }.toSet()
             val idsLocalesRemotos = publicacionDao.getAllRemoteIds().toSet()
-
-            // eliminar local ublicaciones que ya no existen en el servidor (que estan como eliminadas)
+            // Solo borramos si NO tenemos cambios pendientes en esa publicación
+            // (Aunque es raro que tengamos cambios en algo que el server borró, es buena práctica)
             val idsParaEliminar = idsLocalesRemotos.filter { it !in idsRemotosServidor }
 
-
             for (idRemoto in idsParaEliminar) {
+                // Verificación extra: ¿Tengo algo pendiente con este ID?
+                val local = publicacionDao.getPublicacionLocal(idRemoto)
+                if (local != null && !local.sincronizado) {
+                    continue // No la borres todavía, tengo algo que decir al respecto
+                }
+
                 publicacionDao.eliminarImagenesDePublicacion(idRemoto)
                 publicacionDao.eliminarPublicacion(idRemoto)
             }
 
-            // insertar y actualizar publicaciones
+            // 3. Insertar o Actualizar Publicaciones (CON PROTECCIÓN)
             for (pubDto in publicacionesServidor) {
 
-                val usuarioLocal = usuarioDao.findByIdRemoto(pubDto.id_usuario)
-                    ?: continue
+                val usuarioLocal = usuarioDao.findByIdRemoto(pubDto.id_usuario) ?: continue
+
+                // Consultamos la versión LOCAL actual
+                val localPub = publicacionDao.getPublicacionLocal(pubDto.id_publicacion)
+
+                // --- EL ESCUDO PROTECTOR 🛡️ ---
+                // Si existe localmente Y tiene "sincronizado = false", significa que
+                // el usuario la editó o la borró y aún no se sube.
+                // EN ESTE CASO: IGNORAMOS AL SERVIDOR. La verdad local gana.
+                if (localPub != null && !localPub.sincronizado) {
+                    Log.d("FEED_SYNC", "Saltando actualización de post ${pubDto.id_publicacion} (Tiene cambios pendientes locales).")
+                    continue
+                }
+                // ------------------------------
 
                 val pubEntity = Publicacion(
                     id_publicacion = pubDto.id_publicacion,
@@ -268,11 +283,17 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                     sincronizado = true
                 )
 
+                if (localPub != null) {
+                    publicacionDao.updatePublicacionEntidad(pubEntity)
+                } else {
+                    publicacionDao.insertPublicacion(pubEntity)
+                }
+
                 val imagenesEntity = pubDto.imagenes.map { imgDto ->
                     Imagen(
                         id_imagen = 0,
                         id_publicacion = pubDto.id_publicacion,
-                        imagen = Base64.decode(imgDto.imagen_base64, Base64.DEFAULT),
+                        imagen = android.util.Base64.decode(imgDto.imagen_base64, android.util.Base64.DEFAULT),
                         descripcion = imgDto.descripcion,
                         estado = "ACTIVO",
                         fecha_creacion = pubDto.fecha,
@@ -280,11 +301,8 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                     )
                 }
 
-                // borrar imagenes de publicación
                 publicacionDao.eliminarImagenesDePublicacion(pubDto.id_publicacion)
-
-                // insertar publicación y sus imagenes
-                publicacionDao.insertPublicacionConImagenes(pubEntity, imagenesEntity)
+                publicacionDao.insertImagenes(imagenesEntity)
             }
 
             Log.d("FEED_SYNC", "Feed sincronizado correctamente")
@@ -294,6 +312,23 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
         }
     }
 
+    private suspend fun actualizarImagenesDelServidor(pubDto: com.example.connectra.data.remoto.PublicacionRemotaDto) {
+        val imagenesEntity = pubDto.imagenes.map { imgDto ->
+            Imagen(
+                id_imagen = 0,
+                id_publicacion = pubDto.id_publicacion,
+                // USO EXPLÍCITO DE android.util.Base64
+                imagen = android.util.Base64.decode(imgDto.imagen_base64, android.util.Base64.DEFAULT),
+                descripcion = imgDto.descripcion,
+                estado = "ACTIVO",
+                fecha_creacion = pubDto.fecha,
+                fecha_modificacion = pubDto.fecha
+            )
+        }
+        // Borrar viejas y poner nuevas
+        publicacionDao.eliminarImagenesDePublicacion(pubDto.id_publicacion)
+        publicacionDao.insertImagenes(imagenesEntity)
+    }
 
 
 
@@ -386,49 +421,72 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
         publicacionDao.marcarComoSincronizado(idLocal)
     }
 
+    // --- REEMPLAZAR TU FUNCIÓN ACTUAL POR ESTA ---
     suspend fun syncPendientes() {
         val pendientes = publicacionDao.obtenerPendientesDeSubir()
 
-        if (pendientes.isEmpty()) {
-            return
-        }
+        if (pendientes.isEmpty()) return
 
         for (pub in pendientes) {
-            if (pub.estado != "PUBLICADO") {
+            Log.d("SYNC", "Procesando ID: ${pub.id_publicacion} | Estado: ${pub.estado}")
+
+            // --- CASO A: BAJA (ELIMINAR) ---
+            if (pub.estado == "ELIMINADO") {
+                // Solo intentamos borrar en el servidor si la publicación ya existía allá (tiene ID remoto)
+                if (pub.id_usuario_remoto != null) {
+                    try {
+                        val response = RetrofitClient.api.darBajaPublicacion(
+                            com.example.connectra.data.remoto.IdPublicacionDto(pub.id_publicacion)
+                        )
+                        if (response.isSuccessful && response.body()?.exito == true) {
+                            publicacionDao.marcarComoSincronizado(pub.id_publicacion)
+                            Log.d("SYNC", "Publicación ${pub.id_publicacion} dada de BAJA en servidor.")
+                        }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                } else {
+                    // Si nunca se subió, solo marcamos sync (o podríamos borrarla física)
+                    publicacionDao.marcarComoSincronizado(pub.id_publicacion)
+                }
                 continue
             }
 
-            Log.d("SYNC", "Procesando publicación local ID: ${pub.id_publicacion}")
+            // --- CASO B: ALTA O EDICIÓN (PUBLICADO) ---
+            if (pub.estado == "PUBLICADO") {
 
-            val actualizado = actualizarPublicacionEnServidor(pub)
+                // 1. Intentar ACTUALIZAR primero
+                val actualizado = actualizarPublicacionEnServidor(pub)
 
-            if (actualizado) {
-                publicacionDao.marcarComoSincronizado(pub.id_publicacion)
-                Log.d("SYNC", "Publicación ${pub.id_publicacion} ACTUALIZADA en servidor.")
+                if (actualizado) {
+                    publicacionDao.marcarComoSincronizado(pub.id_publicacion)
+                    Log.d("SYNC", "Publicación ${pub.id_publicacion} ACTUALIZADA en servidor.")
 
-            } else {
-                val idRemoto = crearPublicacionEnServidor(pub)
+                } else {
+                    // 2. Si falló actualización (no existe), intentar CREAR
+                    val idRemoto = crearPublicacionEnServidor(pub)
 
-                if (idRemoto != null) {
+                    if (idRemoto != null) {
+                        val imagenes = publicacionDao.getImagenIdsPorPublicacion(pub.id_publicacion)
+                            .mapNotNull { publicacionDao.getImagenById(it) }
 
-                    val imagenes = publicacionDao.getImagenIdsPorPublicacion(pub.id_publicacion)
-                        .mapNotNull { publicacionDao.getImagenById(it) }
+                        for (img in imagenes) {
+                            crearImagenEnServidor(idRemoto, img)
+                        }
 
-                    for (img in imagenes) {
-                        crearImagenEnServidor(idRemoto, img)
+                        publicacionDao.reemplazarIdLocalConRemotoYActualizarImagenes(
+                            idLocal = pub.id_publicacion,
+                            nuevoIdRemoto = idRemoto
+                        )
+                        publicacionDao.marcarComoSincronizado(idRemoto)
+                        Log.d("SYNC", "Publicación ${pub.id_publicacion} CREADA en servidor (ID $idRemoto).")
                     }
-
-                    publicacionDao.reemplazarIdLocalConRemotoYActualizarImagenes(
-                        idLocal = pub.id_publicacion,
-                        nuevoIdRemoto = idRemoto
-                    )
-
-                    publicacionDao.marcarComoSincronizado(idRemoto)
-                    Log.d("SYNC", "Publicación ${pub.id_publicacion} CREADA en servidor (ID $idRemoto).")
                 }
             }
         }
     }
+
+
 
     suspend fun getUsuarioPorId(idLocal: Int): Usuario? {
         return usuarioDao.findUsuarioById(idLocal)
