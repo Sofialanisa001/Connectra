@@ -13,29 +13,22 @@ import androidx.room.PrimaryKey
             parentColumns = ["id_usuario"],
             childColumns = ["id_usuario"],
             onDelete = ForeignKey.CASCADE
-        ),
-        ForeignKey(
-            entity = Publicacion::class,
-            parentColumns = ["id_publicacion"],
-            childColumns = ["id_publicacion"],
-            onDelete = ForeignKey.CASCADE
-        ),
-        ForeignKey(
-            entity = Comentario::class,
-            parentColumns = ["id_comentario"],
-            childColumns = ["id_comentario"],
-            onDelete = ForeignKey.CASCADE
         )
     ],
     indices = [
-        Index(value = ["id_usuario", "id_publicacion"], unique = true)
+        Index(
+            value = ["id_usuario", "id_publicacion", "id_comentario"],
+            unique = true
+        )
     ]
+
 )
 data class Voto(
     @PrimaryKey(autoGenerate = true)
     val id_voto: Int = 0,
 
     val id_usuario: Int,
+    val id_usuario_remoto: Int?,
     val id_publicacion: Int? = null,
     val id_comentario: Int? = null,
 

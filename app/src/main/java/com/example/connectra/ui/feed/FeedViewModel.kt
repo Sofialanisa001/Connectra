@@ -70,6 +70,7 @@ class FeedViewModel(
 
         try {
             //cargarPublicaciones(showLoading = false)
+            comentarioRepository.syncPendientes()
 
             publicacionRepository.syncPendientes()
             syncVotosPendientes()
@@ -82,11 +83,14 @@ class FeedViewModel(
 
             delay(100)
 
+
             publicacionRepository.syncFeedConServidor(loggedInUserId)
-            votoRepository.syncVotosUsuario(loggedInUserId)
 
             try {
                 val usuario = publicacionRepository.getUsuarioPorId(loggedInUserId)
+                if(usuario?.id_remoto != null){
+                    votoRepository.syncVotosUsuario(usuario.id_remoto)
+                }
                 val idRemoto = usuario?.id_remoto ?: loggedInUserId
                 if (idRemoto != -1) {
                     favoritoRepository.descargarFavoritosDelServidor(idRemoto)
@@ -106,12 +110,6 @@ class FeedViewModel(
         }
     }
 
-    suspend fun syncVotosUsuarioa(loggedInUserId: Int) {
-        votoRepository.syncVotosUsuario(loggedInUserId)
-
-    }
-
-
     // Función para obtener los datos
     fun cargarPublicaciones(showLoading: Boolean = true) {
         viewModelScope.launch {
@@ -123,7 +121,8 @@ class FeedViewModel(
                     pub.likeCount = pub.publicacion.likes!!
                     pub.dislikeCount = pub.publicacion.dislikes!!
                     //pub.dislikeCount = votoRepository.getDislikesPublicacion(pub.publicacion.id_publicacion)
-                    pub.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pub.publicacion.id_publicacion)
+                    //pub.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pub.publicacion.id_publicacion)
+                    pub.comentarioCount = pub.publicacion.comentarios!!
                     pub.userVote = votoRepository.getVotoPublicacion(
                         pub.publicacion.id_publicacion,
                         loggedInUserId
@@ -183,6 +182,7 @@ class FeedViewModel(
                 votoActual == null -> Voto(
                     id_usuario = loggedInUserId,
                     id_publicacion = publicacionId,
+                    id_usuario_remoto = null,
                     id_comentario = null,
                     target = "PUBLICACION",
                     tipo = tipoVoto,        // LIKE / DISLIKE
@@ -292,9 +292,10 @@ class FeedViewModel(
 
             pubActualizada.likeCount = pubActualizada.publicacion.likes!!
             pubActualizada.dislikeCount = pubActualizada.publicacion.dislikes!!
+            pubActualizada.comentarioCount = pubActualizada.publicacion.comentarios!!
 
             //pubActualizada.dislikeCount = votoRepository.getDislikesPublicacion(pubActualizada.publicacion.id_publicacion)
-            pubActualizada.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pubActualizada.publicacion.id_publicacion)
+            //pubActualizada.comentarioCount = comentarioRepository.getComentarioCountForPublicacion(pubActualizada.publicacion.id_publicacion)
             pubActualizada.userVote = votoRepository.getVotoPublicacion(pubActualizada.publicacion.id_publicacion, loggedInUserId)
             pubActualizada.isFavorito = favoritoRepository.isFavorito(pubActualizada.publicacion.id_publicacion, loggedInUserId)
 

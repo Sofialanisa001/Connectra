@@ -112,6 +112,7 @@ class FavoritesViewModel(
 
                 votoActual == null -> Voto(
                     id_usuario = loggedInUserId,
+                    id_usuario_remoto = null,
                     id_publicacion = publicacionId,
                     id_comentario = null,
                     target = "PUBLICACION",

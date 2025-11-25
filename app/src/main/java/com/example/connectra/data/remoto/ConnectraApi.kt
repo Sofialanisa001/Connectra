@@ -101,6 +101,7 @@ data class PublicacionRemotaDto(
     val avatar_usuario: String?,
     val likes: Int,
     val dislikes: Int,
+    val comentarios: Int,
     val user_vote: String?,
     val imagenes: List<ImagenRemotaDto>
 )
@@ -140,6 +141,7 @@ data class VotoDto(
 
 data class VotoUsuarioRemoto(
     val id_publicacion: Int?,
+    val id_usuario: Int,
     val id_comentario: Int?,
     val tipo: String,
     val estado: String,
@@ -166,7 +168,7 @@ data class RespuestaSyncFav(
 data class RespuestaObtenerComentarios(
     val exito: Boolean,
     val mensaje: String?,
-    val comentarios: List<ComentarioRemotoDto>
+    val datos: List<ComentarioRemotoDto>
 )
 
 data class RespuestaObtenerFavoritos(
@@ -183,7 +185,7 @@ data class ComentarioRemotoDto(
     val id_publicacion: Int,
     val id_usuario: Int,
     val id_comentario: Int,
-    val id_padre: Int,
+    val id_padre: Int?,
     val comentario: String,
     val fecha_creacion: String,
     val alias: String,
@@ -273,7 +275,7 @@ interface ConnectraApi {
     @GET("Connectra/obtener_comentarios.php")
     suspend fun obtenerComentariosServer(
         @Query("publicacion_id") publicacionId: Int
-    ): Response<List<ComentarioRemotoDto>>
+    ): Response<RespuestaObtenerComentarios>
 
 
     @GET("Connectra/obtener_favoritos_usuario.php")

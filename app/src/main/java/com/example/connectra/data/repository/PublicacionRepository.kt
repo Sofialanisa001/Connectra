@@ -194,7 +194,6 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
     suspend fun syncFeedConServidor(id_logueado: Int) {
         try {
             val response = RetrofitClient.api.obtenerFeed(id_logueado)
-
             if (!response.isSuccessful || response.body()?.exito != true) {
                 Log.e("FEED_SYNC", "Error al obtener feed del servidor")
                 return
@@ -280,6 +279,7 @@ class PublicacionRepository(private val publicacionDao: PublicacionDao, private 
                     fecha_modificacion = pubDto.fecha,
                     likes = pubDto.likes,
                     dislikes = pubDto.dislikes,
+                    comentarios = pubDto.comentarios,
                     sincronizado = true
                 )
 
